@@ -33,7 +33,7 @@
   - Repositório local sincronizado e enviado ao GitHub (`main`) + deploy de produção na Vercel validado.
 - **Arquivos afetados:** `src/**`, `public/objetos_refino.html`, `docs/**`, `scripts/**`, `AGENTS.md`, `README.md`, `vercel.json`, `.gitignore`.
 - **Verificação:** `cmd /c "npx tsc --noEmit && npm run build"` aprovado com 0 erros (`dist/` ~64 MB); validação HTTP 200 na Vercel e localhost.
-- **Commit / Deploy:** *(Aguardando hash final e URL de produção após push/deploy abaixo)*
+- **Commit / Deploy:** GitHub `main` (`122d2a9`, `29a1d17`, `a321c41` + commit de registro dos links) · Vercel Produção: https://undermarket-web.vercel.app (deploy `dpl_AAbi1quDTm3X38wAnp1J7p4mrmBC`, validado HTTP 200 em `/`, `/objetos_refino.html` e `/sprites/d04/bloco_carvalho.png`).
 
 ---
 

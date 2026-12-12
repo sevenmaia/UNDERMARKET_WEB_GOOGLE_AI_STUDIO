@@ -6,7 +6,8 @@
 
 ## 🌐 Links do Projeto
 
-* 🚀 **Jogo Online (Produção Vercel):** *(Será preenchido logo após a conclusão do deploy)*
+* 🚀 **Jogo Online (Produção Vercel):** [https://undermarket-web.vercel.app](https://undermarket-web.vercel.app)
+* 🎨 **Painel de Sprites (Online):** [https://undermarket-web.vercel.app/objetos_refino.html](https://undermarket-web.vercel.app/objetos_refino.html)
 * 📦 **Repositório GitHub:** [sevenmaia/UNDERMARKET_WEB_GOOGLE_AI_STUDIO](https://github.com/sevenmaia/UNDERMARKET_WEB_GOOGLE_AI_STUDIO)
 * 💻 **Local Dev:** `http://localhost:3000/` · **Painel de Sprites:** `http://localhost:3000/objetos_refino.html`
 
