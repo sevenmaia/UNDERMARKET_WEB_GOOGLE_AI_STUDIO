@@ -1,74 +1,78 @@
-# UNDERMARKET — Versão Web para Google AI Studio
+# UNDERMARKET — O Mundo de Baixo (Nova Liberdade)
 
-**Status:** protótipo jogável inicial (vertical slice). **Local:** Nova Liberdade, Distrito 03, cidade brasileira fictícia subterrânea. **Tecnologia:** React + TypeScript no invólucro e game engine Canvas modular em JavaScript (importável e evolutiva). **Uso:** navegador em desktop; controles A/D, setas, Shift e E.
+> Simulador de comércio de sucata, restauração em bancada e exploração urbana subterrânea em 2D (React 19 + TypeScript + Vite + Canvas 2D).
 
-## Por onde começar
+---
 
-1. Leia `docs/01_PROMPT_PRINCIPAL_AI_STUDIO.md` para iniciar ou refinar no AI Studio Build.
-2. Para aproveitar exatamente **este código**, coloque a pasta num repositório GitHub e use **Build → + → Importar do GitHub**. O AI Studio não documenta a importação de um ZIP local como projeto completo; o ZIP fornecido aqui serve para armazenar ou enviar ao GitHub.
-3. Para teste local sem instalar npm: na pasta raiz, execute `python -m http.server 8000` e abra `http://localhost:8000/preview.html`.
-4. Para trabalhar no projeto React/TypeScript: `npm install`, `npm run dev`. Requer acesso ao registro npm.
-5. Para publicar via AI Studio, abra o projeto importado e siga a opção de publicação/deploy disponível na sua conta. O AI Studio oferece opção de Cloud Run. Preços/planos podem variar.
+## 🌐 Links do Projeto
 
-## O que funciona no protótipo
+* 🚀 **Jogo Online (Produção Vercel):** *(Será preenchido logo após a conclusão do deploy)*
+* 📦 **Repositório GitHub:** [sevenmaia/UNDERMARKET_WEB_GOOGLE_AI_STUDIO](https://github.com/sevenmaia/UNDERMARKET_WEB_GOOGLE_AI_STUDIO)
+* 💻 **Local Dev:** `http://localhost:3000/` · **Painel de Sprites:** `http://localhost:3000/objetos_refino.html`
 
-- Exploração 2D lateral com câmera e PNGs **reais, independentes** no parallax (convertidos para WEBP transparente para navegador).
-- Trem separado percorrendo o nível superior, silhuetas movendo-se em camada distante e luminosidade oscilando.
-- Sprite com animações de parado, andando, correndo e cansado; fadiga de corrida.
-- Entrada nas lojas pela tecla E ou por seleção no mapa. Retorno ao cenário.
-- Mercado, ferro-velho, oficina de ferramentas, Sua Loja, bar, restaurante, motel, elevador; lixão e serviço público acessíveis pelo mapa local.
-- Dinheiro, inventário de mercadorias com estado/valor, compra, vitrine, simulação de venda.
-- PC: nome da loja, dados do estoque, créditos, passar expediente e save.
-- Reparo após 18h com consumo de peças e ferramenta solda; etiquetadora/embaladora valorizam itens.
-- Licenças e jornal de boletins com notícias estáticas de demonstração; vasculhar sucata.
-- Cinco idiomas com textos principais: pt-BR, inglês, espanhol, alemão, chinês simplificado. Tradução de notícias e textos narrativos ainda parcial.
-- Autosave `localStorage`, exportação/importação JSON (somente no navegador atual).
+---
 
-## Não funciona ainda
+## 🎮 O Que Já Funciona
 
-- **Multiplayer real**, login, banco de dados remoto ou saves na nuvem. Online significa web hospedável, não partidas em rede.
-- Economia online autoritativa, mercado partilhado, chats, autenticação ou sincronização entre dispositivos.
-- Todas as cenas dos sete distritos. Apenas D3 está jogável; outros distritos são nós descritivos/bloqueados.
-- Trabalho artístico final do parallax: camadas novas procedurais da reconstrução anterior ainda precisam de acabamento.
-- Catálogo dinâmico completo, IA real de NPCs, complexidade profunda de negociação e reparo, mini-jogos, áudio e colisões avançadas.
-- Teste automatizado de navegação visual. A engine foi submetida à checagem sintática Node; o navegador automatizado no ambiente de criação bloqueou abertura local.
+* **Distrito 03 (Comércio e Serviços — `src/engine/engine.js`):** Avenida subterrânea em parallax, monumentos, decorações PNG estilo Monumento (`public/sprites/rua/`), Box 07, Arena de Boxe (`BoxingArenaScene`), Bancas de Compra/Venda (`MarketStallScene`), NPCs de rua e Boletins.
+* **Loja Box 07 (`ShopInteriorCanvas.tsx` + `tradeEngine.ts`):** Balcão de atendimento, inspeção com Lupa & Scanner, mesa expandida de lotes (`ExpandedMatModal`), diálogos ramificados com humor/memória (`ClientDialogueModal`), bancada de limpeza/solda/reparo/etiquetagem/embalagem, vitrine e Terminal PC com empréstimos e imóveis.
+* **Transportes Animados:**
+  * **Mini-Trem Subterrâneo (`TrainCarriageScene.tsx`):** Viagem entre D03 e D04 com vagões exploráveis e passageiros.
+  * **Elevador Vertical (`ElevatorScene.tsx`):** Cabine industrial D1–D7 com física de subida/descida e poço em parallax.
+* **Distrito 04 (Convivência e Moradias — `District04Scene.tsx`):** Bairro residencial com 16 fachadas PNG brasileiras, fundo parallax cavernoso, 5 vizinhos, Padaria, Consultório, Cinema/Teatro, Bar Familiar e o apartamento herdado do avô (`PlayerHomeScene.tsx`).
 
-## Estrutura
+### ⌨️ Controles
+* `A` / `D` ou `Setas`: Mover na rua
+* `Shift`: Correr (consome fôlego)
+* `E`: Entrar em estabelecimentos / Falar com NPCs
+* `1`–`4`: Atalhos da mochila · `B` / `I`: Abrir mochila · `Esc`: Voltar/Fechar
+
+---
+
+## 🗂️ Estrutura Organizada de Pastas
 
 ```text
 UNDERMARKET_WEB_GOOGLE_AI_STUDIO/
-├── README.md
-├── index.html                      # Entrada React + Vite
-├── preview.html                    # Alternativa leve sem npm
-├── package.json
-├── tsconfig.json
-├── vite.config.ts
-├── src/
-│   ├── main.tsx
-│   ├── App.tsx
-│   ├── engine.js                    # Loop de canvas + mecânicas
-│   ├── preview.js                   # Entrada independente do React
-│   └── styles.css
-├── public/assets/
-│   ├── distrito03/                  # 11 camadas + trem + silhuetas
-│   ├── personagem/                  # 4 estados, 16 quadros cada
-│   ├── npcs/                        # 16 personagens em perfil
-│   ├── interiores/                  # Telas conceituais de atendimento
-│   └── referencia_distrito03.webp   # Arte aprovada pelo criador
-└── docs/
-    ├── 01_PROMPT_PRINCIPAL_AI_STUDIO.md
-    ├── 02_GDD_RESUMIDO.md
-    ├── 03_ARQUITETURA_WEB.md
-    ├── 04_ROADMAP_E_PROMPTS.md
-    ├── 05_GUIA_IMPORTACAO_PUBLICACAO.md
-    ├── 06_IDIOMAS_E_CONTEUDO.md
-    └── manifesto_original_distrito03.json
+├── AGENTS.md                        # Instruções rápidas para Codex e agentes de IA
+├── README.md                        # Visão geral do projeto
+├── vercel.json                      # Build estático Vite na Vercel
+├── index.html / preview.html
+├── scripts/                         # Atalhos locais (.bat / .sh)
+├── public/
+│   ├── objetos_refino.html          # Painel de revisão de sprites (/objetos_refino.html)
+│   ├── assets/aistudio/             # Áudio do trem e mapa subterrâneo
+│   └── sprites/                     # objetos/ (217), d04/ (18), rua/ (10), mercados/ (10), referencias/ (3)
+├── docs/
+│   ├── GUIA_MESTRE_DO_GAME_E_DIRECAO_VISUAL.md   # Guia mestre de gameplay, lore, paleta e estilo visual
+│   ├── DIARIO_DE_MUDANCAS.md        # Registro obrigatório com data e hora de cada alteração
+│   ├── AGENT_GUIDE/                 # Guia rápido para Codex, IAs e programadores
+│   ├── design/                      # GDDs, UNDERMARKET_SPEC e guias visuais
+│   ├── catalogos/                   # Catálogos de itens, grid, NPCs e ideias
+│   └── referencias/                 # Imagens conceituais e arquivos históricos
+└── src/
+    ├── main.tsx / App.tsx / preview.js
+    ├── engine/                      # engine.js, playerSprite.js, monumentSprite.js, tradeEngine.ts, sfx.ts
+    ├── data/                        # types.ts, gameData.ts, dialogueData.ts, district04NpcsData.ts, i18n.ts, itemSprites.ts
+    ├── scenes/                      # Menu, Loja, Distritos, Trem, Elevador, Arena, Mercados, Casa
+    ├── components/                  # Modais de diálogo, PC, mochila, mesa expandida, mapa e PixelSprites
+    └── styles/styles.css
 ```
 
-## Referências visuais e decisões invioláveis
+---
 
-O projeto **não** se passa em São Paulo real. Nova Liberdade é inspirada em comércio brasileiro, letreiros, improvisação e engenharia de metrô. Não existe vista do céu. Toda janela abre para túneis, corredores e outros níveis subterrâneos. A arte `public/assets/referencia_distrito03.webp` é referência do Distrito 03, sem licença para substituir a identidade visual. No modo atendimento, o jogador vê o cliente **frontal, imóvel, sem braços/pernas visíveis, com objeto separado e já apoiado na mesa**, e não vê suas próprias mãos. A loja mantém PC à esquerda, porta fechada com visor à esquerda, vitrine central, estoque ao fundo, bancada de conserto à direita e ferramentas em baixo.
+## 🛠️ Como Rodar Localmente
 
-### Dados
+```bash
+npm install
+cmd /c "npm run dev"        # Servidor local em http://localhost:3000/
+cmd /c "npx tsc --noEmit"   # Verificação de tipos TypeScript
+cmd /c "npm run build"      # Build de produção em dist/
+```
 
-O protótipo usa valores e estoques de demonstração. Não existem microtransações reais, chaves secretas, chamadas à API Gemini ou contas online. Para introduzir IA no jogo, usar um backend e dados validados; jamais pôr chave de API no cliente.
+---
+
+## 📚 Documentação Essencial
+
+* **Para entender o jogo e a direção visual:** [`docs/GUIA_MESTRE_DO_GAME_E_DIRECAO_VISUAL.md`](./docs/GUIA_MESTRE_DO_GAME_E_DIRECAO_VISUAL.md)
+* **Para Codex, agentes de IA e novos programadores:** [`AGENTS.md`](./AGENTS.md) e [`docs/AGENT_GUIDE/README.md`](./docs/AGENT_GUIDE/README.md)
+* **Para rastrear mudanças e bugs por data/hora:** [`docs/DIARIO_DE_MUDANCAS.md`](./docs/DIARIO_DE_MUDANCAS.md)
