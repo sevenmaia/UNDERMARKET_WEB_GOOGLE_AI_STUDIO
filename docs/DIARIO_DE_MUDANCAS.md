@@ -1,5 +1,46 @@
 # Diário de Mudanças & Rastreio de Bugs — UNDERMARKET
 
+## [2026-12-12 21:38] — Chegada Animada do Cliente, Gaveta Recolhível, Faxina do Painel Lateral e Relógio Inteiro
+- **Responsável:** Agente Mestre / Orquestrador
+- **Pedido:** Evitar poluição visual na chegada do cliente (adicionar caminhada da porta até a bancada sem abrir mil telas na cara), tornar o painel lateral recolhível e reduzir repetição/rolagem nos cards da loja.
+- **O que foi mudado:**
+  - Criado `src/components/ClientArrivalOverlay.tsx` com `ClientArrivalAnimation` (brilho na porta + passos sonoros + sprite caminhando da porta esquerda até trás do balcão em `1.08s`) e `CounterClientRibbon` (faixa fina no rodapé com resumo da fala + botões `Lupa`, `Conversar`, `Negociar` e dispensar, deixando o balcão e o rosto do cliente visíveis).
+  - Atualizados `src/styles/styles.css` e `src/App.tsx`:
+    - Removida a abertura forçada simultânea de `ClientDialogueModal` e do painel lateral dentro de `setClient`; implantada exclusão mútua ("1 painel por vez").
+    - Adicionado botão flutuante **Recolher / Painel [Tab]** e atalho `Tab` (além de botão de recolher no topo da gaveta).
+    - Limpeza do card lateral na **Bancada** (removido título duplicado, linhas de custo consolidadas na grade `.um-metric-grid` de 3 colunas + expansão opcional `Ver custos e detalhes`) e no **Balcão** (removida fala duplicada do cliente).
+    - Corrigido o relógio fracionado (`8.32:00` → `08:19`) em `formatClock`, `loadInitialState` e `advanceTime` convertendo horas fracionadas em minutos inteiros. Nenhum arquivo do Codex (`ShopInteriorCanvas.tsx`) foi tocado.
+- **Arquivos afetados:** `src/components/ClientArrivalOverlay.tsx`, `src/styles/styles.css`, `src/App.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `cmd /c "npx tsc --noEmit && npm run build"` aprovado com `0` erros (`1617` módulos); HTTP `200` verificado em `https://undermarket-web.vercel.app/` (`/` `/objetos_refino.html` `/box07.html`) e `http://localhost:3000/`.
+- **Commit / Deploy:** Vercel Produção: https://undermarket-web.vercel.app (deploy `dpl_EBfEVWMRvUPRaqoHzpU8UJJNQ2P5`) + GitHub `main`.
+
+## [2026-12-12 21:45] — Folha de poses do personagem-base
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Criar uma imagem de referência com as poses padronizadas dos NPCs a partir do estilo da bancada.
+- **O que foi mudado:** Criada uma folha com frente, costas, perfis, silhuetas, transporte, elevador, luta, reação e retrato do mesmo personagem-base.
+- **Arquivos afetados:** docs/referencias/personagem_base_poses_box07.png e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** Conferência visual da proporção corporal, rosto quadrado, olhos pequenos, roupa e coerência entre poses. Nenhum código de runtime alterado.
+- **Commit / Deploy:** Não realizados.
+
+## [2026-12-12 21:32] — Bancada funcional e PC moderno no Canvas
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Usar imagem no computador, manter os demais ícones em código, melhorar disposição e tamanhos e reforçar energia e sombras.
+- **O que foi mudado:** Monitor plano com imagem modular e tela animada, slots uniformes para ferramentas, áreas de clique ampliadas, silhuetas da porta preservadas e estado de apagão conectado ao App.tsx.
+- **Arquivos afetados:** src/scenes/ShopInteriorCanvas.tsx, src/App.tsx, docs/referencias/box07_bancada_refinada.png e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** TypeScript sem erros, build aprovado com aviso de chunk acima de 500 kB e captura visual conferida no preview da oficina. A imagem do monitor já existente em public/sprites/box07/mesa/monitor.png foi reutilizada.
+- **Commit / Deploy:** Não realizados.
+
+## [2026-12-12 21:18] — Atmosfera dark procedural do Box 07
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Refinar o cenário em código com uma atmosfera mais dark.
+- **O que foi mudado:** Adicionada camada procedural de profundidade com vinheta suave, sombra sob o teto e separação escura sobre o balcão. A escala, a composição e o desenho original do Canvas foram preservados.
+- **Arquivos afetados:** src/scenes/ShopInteriorCanvas.tsx, docs/referencias/box07_dark_refinado.png e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** TypeScript sem erros, build aprovado com aviso de chunk acima de 500 kB e captura visual conferida em http://localhost:3000/box07.html.
+- **Commit / Deploy:** Não realizados.
+
 ## [2026-12-12 21:12] — Retorno ao Canvas original refinado
 
 - **Responsável:** Codex (Direção Visual & Assets)

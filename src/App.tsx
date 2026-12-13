@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Building2,
+  ChevronDown,
+  ChevronRight,
   Cpu,
   EyeOff,
   Hammer,
@@ -8,6 +10,8 @@ import {
   Moon,
   Newspaper,
   Package,
+  PanelRightClose,
+  PanelRightOpen,
   Save,
   ScanLine,
   Search,
@@ -62,6 +66,7 @@ import {
   playRadioNewsJingle,
   playRadioStaticClick,
   playRepairClink,
+  playStepClick,
   playTrainPassAudio,
   setMasterVolume,
   setSfxMuted,
@@ -80,6 +85,7 @@ import { ExpandedMatModal } from './components/ExpandedMatModal';
 import { LabelerModal } from './components/LabelerModal';
 import { GuardInspectionModal, type GuardModalPayload } from './components/GuardInspectionModal';
 import { InteractiveToolBenchModal } from './components/InteractiveToolBenchModal';
+import { ClientArrivalAnimation, CounterClientRibbon } from './components/ClientArrivalOverlay';
 import type { InteractiveBenchTool } from './engine/workbenchMinigame';
 import {
   applyLabelerAction,
@@ -112,8 +118,9 @@ import type {
 } from './data/types';
 
 function formatClock(hour: number, minute: number): string {
-  const hh = String(hour % 24).padStart(2, '0');
-  const mm = String(minute % 60).padStart(2, '0');
+  const totalMins = Math.max(0, Math.round(hour * 60 + minute));
+  const hh = String(Math.floor(totalMins / 60) % 24).padStart(2, '0');
+  const mm = String(totalMins % 60).padStart(2, '0');
   return `${hh}:${mm}`;
 }
 
@@ -123,9 +130,15 @@ function loadInitialState(): GameState {
     if (!raw) return createDefaultState();
     const parsed = JSON.parse(raw) as Partial<GameState>;
     const base = createDefaultState();
+    const totalMins = Math.max(
+      0,
+      Math.round((parsed.hour ?? base.hour) * 60 + (parsed.minute ?? base.minute)),
+    );
     return {
       ...base,
       ...parsed,
+      hour: Math.floor(totalMins / 60) % 24,
+      minute: totalMins % 60,
       shopOpen: parsed.shopOpen ?? base.shopOpen,
       radioOn: parsed.radioOn ?? base.radioOn,
       coffeeSipsToday: parsed.coffeeSipsToday ?? base.coffeeSipsToday,
@@ -162,20 +175,21 @@ export function App() {
   const [activeStreetNpcId, setActiveStreetNpcId] = useState<string | null>(null);
   const [streetNpcNodeId, setStreetNpcNodeId] = useState<string>('lisa_root');
   const [client, setClientState] = useState<ClientEncounter | null>(null);
-  const [showClientModal, setShowClientModal] = useState(true);
+  const [arrivingClient, setArrivingClient] = useState<ClientEncounter | null>(null);
+  const [showClientModal, setShowClientModal] = useState(false);
+  const [showBenchDetails, setShowBenchDetails] = useState(false);
+  const arrivalTimersRef = useRef<number[]>([]);
 
   const setClient = (next: ClientEncounter | null | ((prev: ClientEncounter | null) => ClientEncounter | null)) => {
     if (typeof next === 'function') {
       setClientState((prev) => {
         const res = next(prev);
-        if (res) setShowClientModal(true);
-        if (res) setInspectorOpen(true);
+        if (!res) setShowClientModal(false);
         return res;
       });
     } else {
       setClientState(next);
-      if (next) setShowClientModal(true);
-      if (next) setInspectorOpen(true);
+      if (!next) setShowClientModal(false);
     }
   };
   const [offerInput, setOfferInput] = useState<string>('');
@@ -498,6 +512,16 @@ export function App() {
           setShowBackpackModal((prev) => !prev);
           return;
         }
+        if (e.key === 'Tab' && activeLoc === 'sua_loja' && shopMode !== 'terminal') {
+          e.preventDefault();
+          playRepairClink();
+          setInspectorOpen((prev) => {
+            const nextOpen = !prev;
+            if (nextOpen) setShowClientModal(false);
+            return nextOpen;
+          });
+          return;
+        }
       }
 
       if (e.key !== 'Escape') return;
@@ -526,7 +550,9 @@ export function App() {
         return;
       }
       if (activeLoc === 'sua_loja') {
-        if (shopMode === 'terminal') {
+        if (showClientModal) {
+          setShowClientModal(false);
+        } else if (shopMode === 'terminal') {
           setShopMode('balcao');
         } else if (panelFocus !== 'auto') {
           setPanelFocus('auto');
@@ -550,6 +576,7 @@ export function App() {
     showMap,
     showBackpackModal,
     showLabelerModal,
+    showClientModal,
     guardModal,
     interactiveBenchTool,
     activeStreetNpcId,
@@ -566,21 +593,22 @@ export function App() {
 
   const advanceTime = (hoursToAdd: number) => {
     setState((prev) => {
-      let nextHour = prev.hour + hoursToAdd;
-      let nextDay = prev.day;
-      while (nextHour >= 24) {
-        nextHour -= 24;
-        nextDay += 1;
-      }
+      const addedMins = Math.round(hoursToAdd * 60);
+      const totalMins = Math.max(0, Math.round(prev.hour * 60 + prev.minute) + addedMins);
+      const nextDay = prev.day + Math.floor(totalMins / 1440);
+      const dayMins = totalMins % 1440;
+      const nextHour = Math.floor(dayMins / 60);
+      const nextMinute = dayMins % 60;
       const totalIncomePerHour = (prev.properties || []).filter((p) => p.owned).reduce((sum, p) => sum + p.incomePerHour * p.level, 0);
-      const earnedEmpire = totalIncomePerHour * hoursToAdd;
+      const earnedEmpire = Math.round(totalIncomePerHour * hoursToAdd);
       if (earnedEmpire > 0) {
-        notify(`Império comercial: +Cr$ ${earnedEmpire} gerados em ${hoursToAdd}h.`);
+        notify(`Império comercial: +Cr$ ${earnedEmpire} gerados.`);
       }
       return {
         ...prev,
         day: nextDay,
         hour: nextHour,
+        minute: nextMinute,
         money: prev.money + earnedEmpire,
       };
     });
@@ -1122,21 +1150,27 @@ export function App() {
           : `${t.benchObjects.doorClosed}: porta fechada para reparos e organização.`,
       );
     } else if (id === 'door') {
+      arrivalTimersRef.current.forEach((idTimer) => window.clearTimeout(idTimer));
+      arrivalTimersRef.current = [];
+      setArrivingClient(null);
       setActiveLoc(null);
     } else if (id === 'armario') {
       playRepairClink();
+      setShowClientModal(false);
       setPanelFocus((prev) => (prev === 'armario' ? 'auto' : 'armario'));
       setInspectorOpen((prev) => !(prev && panelFocus === 'armario'));
     } else if (id === 'pc') {
+      setShowClientModal(false);
       handleSelectShopStation('terminal');
     } else if (id === 'vitrine') {
+      setShowClientModal(false);
       handleSelectShopStation('vitrine');
     } else if (id === 'bancada') {
+      setShowClientModal(false);
       handleSelectShopStation('bancada');
       setInspectorOpen(true);
     } else if (id === 'balcao') {
       handleSelectShopStation('balcao');
-      if (client) setInspectorOpen(true);
     } else if (id === 'mug') {
       handleDrinkCoffee();
     } else if (id === 'radio') {
@@ -1151,18 +1185,20 @@ export function App() {
       }
     } else if (id === 'clipboard') {
       playRepairClink();
+      setShowClientModal(false);
       setPanelFocus((prev) => (prev === 'tasks' ? 'auto' : 'tasks'));
       setInspectorOpen((prev) => !(prev && panelFocus === 'tasks'));
     } else if (id === 'tray') {
       playRepairClink();
+      setShowClientModal(false);
       setPanelFocus((prev) => (prev === 'tray' ? 'auto' : 'tray'));
       setInspectorOpen((prev) => !(prev && panelFocus === 'tray'));
     } else if (id === 'client') {
       if (!client) return;
       playRepairClink();
-      setShowClientModal(true);
-      setPanelFocus((prev) => (prev === 'client_chat' ? 'auto' : 'client_chat'));
-      setInspectorOpen((prev) => !(prev && panelFocus === 'client_chat'));
+      setInspectorOpen(false);
+      setPanelFocus('auto');
+      setShowClientModal((prev) => !prev);
     } else if (id.startsWith('tool_')) {
       const toolKey = id.replace('tool_', '') as keyof ToolState;
       handleBenchToolAction(toolKey);
@@ -1174,6 +1210,7 @@ export function App() {
     const rootNode = getDialogueNode(topic.rootNodeId, client, bulletin);
     if (!rootNode) return;
     playRepairClink();
+    setInspectorOpen(false);
     setShowClientModal(true);
     setClient({
       ...client,
@@ -1707,14 +1744,39 @@ export function App() {
     );
   };
 
+  const startClientArrival = (nextClient: ClientEncounter) => {
+    arrivalTimersRef.current.forEach((idTimer) => window.clearTimeout(idTimer));
+    arrivalTimersRef.current = [];
+    setShopMode('balcao');
+    setPanelFocus('auto');
+    setShowClientModal(false);
+    setInspectorOpen(false);
+    setArrivingClient(nextClient);
+    playDoorEnter();
+
+    [240, 500, 760].forEach((ms) => {
+      const tId = window.setTimeout(() => playStepClick(), ms);
+      arrivalTimersRef.current.push(tId);
+    });
+
+    const arriveId = window.setTimeout(() => {
+      arrivalTimersRef.current = [];
+      setArrivingClient(null);
+      setClientState(nextClient);
+      playRepairClink();
+      notify(`${nextClient.name} chegou ao balcão.`);
+    }, 1080);
+    arrivalTimersRef.current.push(arriveId);
+  };
+
   const handleCallNextClient = () => {
     if (!state.shopOpen) {
       playErrorBuzz();
       return notify('Abra a porta da loja primeiro para atender clientes.');
     }
-    if (client !== null) {
+    if (client !== null || arrivingClient !== null) {
       playErrorBuzz();
-      return notify('Já há um cliente no balcão.');
+      return notify('Já há um cliente entrando ou no balcão.');
     }
 
     const guardEvent = shouldTriggerGuardEvent(state);
@@ -1765,11 +1827,7 @@ export function App() {
       return;
     }
 
-    setPanelFocus('auto');
-    setClient(generateClientEncounter(state));
-    setInspectorOpen(true);
-    playDoorEnter();
-    notify('Cliente chamado para o balcão.');
+    startClientArrival(generateClientEncounter(state));
   };
 
   const handleScavengeDump = () => {
@@ -2469,6 +2527,7 @@ export function App() {
               {/* Center full-frame interactive pixel-art interior viewport */}
               <div className="um-shop-viewport">
                 <ShopInteriorCanvas
+                  power={state.blackoutActive ? 'apagao' : 'normal'}
                   shopName={state.shopName}
                   shopOpen={state.shopOpen}
                   radioOn={state.radioOn}
@@ -2559,36 +2618,72 @@ export function App() {
                   />
                 )}
 
-                {/* Floating pill button if player minimizes dialogue to inspect bench items */}
+                <ClientArrivalAnimation client={arrivingClient} />
+
+                <button
+                  type="button"
+                  className="um-inspector-edge-toggle"
+                  onClick={() => {
+                    playRepairClink();
+                    setInspectorOpen((prev) => {
+                      const next = !prev;
+                      if (next) setShowClientModal(false);
+                      return next;
+                    });
+                  }}
+                  title={inspectorOpen ? 'Recolher painel lateral (Tab)' : 'Abrir ficha / painel (Tab)'}
+                >
+                  {inspectorOpen ? (
+                    <PanelRightClose size={13} color="#E29A3C" />
+                  ) : (
+                    <PanelRightOpen size={13} color="#57C8C5" />
+                  )}
+                  <span>{inspectorOpen ? 'Recolher' : 'Painel [Tab]'}</span>
+                </button>
+
+                {/* Non-intrusive bottom ribbon when client is at the counter */}
                 {client && shopMode === 'balcao' && !showClientModal && (
-                  <button
-                    type="button"
-                    onClick={() => setShowClientModal(true)}
-                    style={{
-                      position: 'absolute',
-                      bottom: 14,
-                      left: '50%',
-                      transform: 'translateX(-50%)',
-                      zIndex: 60,
-                      background: 'linear-gradient(180deg, #E29A3C 0%, #A35A19 100%)',
-                      border: '2px solid #FFD078',
-                      color: '#160E07',
-                      fontFamily: 'Pixelify Sans, monospace',
-                      fontSize: 13,
-                      fontWeight: 700,
-                      padding: '8px 22px',
-                      borderRadius: 4,
-                      cursor: 'pointer',
-                      boxShadow: '0 4px 16px rgba(0,0,0,0.8), 0 0 12px rgba(226, 154, 60, 0.4)',
+                  <CounterClientRibbon
+                    client={client}
+                    selectedItem={selectedClientEntry?.item ?? null}
+                    inspectorOpen={inspectorOpen}
+                    onInspectLupa={handleInspectLupa}
+                    onOpenDialogue={() => {
+                      playRepairClink();
+                      setInspectorOpen(false);
+                      setShowClientModal(true);
                     }}
-                  >
-                    💬 Conversar com {client.name}
-                  </button>
+                    onToggleNegotiate={() => {
+                      playRepairClink();
+                      setShowClientModal(false);
+                      setPanelFocus('auto');
+                      setInspectorOpen((prev) => !prev);
+                    }}
+                    onDismiss={() => setClient(null)}
+                  />
                 )}
               </div>
 
               {/* Right Dynamic Contextual Inspector (changes automatically with center scene & interaction) */}
               <aside className="um-shop-inspector" aria-live="polite">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                  <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'JetBrains Mono, monospace' }}>
+                    FICHA BOX 07 · [Tab]
+                  </span>
+                  <button
+                    type="button"
+                    className="um-btn"
+                    style={{ padding: '2px 8px', fontSize: 10, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                    onClick={() => {
+                      playRepairClink();
+                      setInspectorOpen(false);
+                    }}
+                    title="Recolher ficha lateral (Tab)"
+                  >
+                    <PanelRightClose size={12} />
+                    <span>Recolher</span>
+                  </button>
+                </div>
                 {(guardHeat > 0 || state.wantedAlert || state.hiddenStashUnlocked) && (
                   <div
                     style={{
@@ -3154,9 +3249,6 @@ export function App() {
                           </button>
                         </div>
                       </div>
-                      <span className="um-inspector-name">
-                        {workbenchItem ? workbenchItem.name : 'Bancada Vazia'}
-                      </span>
                       <span className="um-inspector-role">
                         Peças: {state.parts} · Suprimentos: {state.supplies}
                       </span>
@@ -3201,71 +3293,78 @@ export function App() {
                               style={{
                                 display: 'flex',
                                 flexDirection: 'column',
-                                gap: 4,
-                                padding: '7px 9px',
+                                gap: 3,
+                                padding: '6px 8px',
                                 background: 'var(--bg-void)',
                                 border: '1px solid var(--border-steel)',
                                 borderRadius: 2,
                               }}
                             >
-                              <span className="um-ctx-kicker">Avaliação da Lupa</span>
                               <div className="um-inspector-clue">
-                                Estado: <strong className={conditionClass(workbenchItem.condition)}>{t.conditionLabels[workbenchItem.condition]}</strong> ·{' '}
+                                <strong className={conditionClass(workbenchItem.condition)}>{t.conditionLabels[workbenchItem.condition]}</strong> ·{' '}
                                 {workbenchItem.authentic ? 'Lacre íntegro' : 'Adulteração!'}
                               </div>
                               <div className="um-inspector-clue">{workbenchItem.externalWear}</div>
                             </div>
                           )}
 
-                          <div className="um-ctx-kv">
-                            <span>Defeito interno</span>
-                            <span className="um-ctx-kv-val" style={{ color: workbenchItem.scanned ? '#57C8C5' : 'var(--text-muted)' }}>
-                              {workbenchItem.scanned
-                                ? workbenchItem.internalFault ?? 'Circuito estável'
-                                : state.tools.scanner
-                                  ? 'Usar Scanner'
-                                  : 'Sem Scanner'}
-                            </span>
+                          <div className="um-metric-grid">
+                            <div className="um-metric-cell">
+                              <span className="um-metric-label">Vale Agora</span>
+                              <span className="um-metric-val" style={{ color: '#E29A3C' }}>
+                                Cr$ {matAppraisal?.total ?? workbenchItem.listedPrice}
+                              </span>
+                            </div>
+                            <div className="um-metric-cell">
+                              <span className="um-metric-label">Reparo Est.</span>
+                              <span className="um-metric-val" style={{ color: matRepairEstimate?.needsRepair ? '#DF7B75' : '#9DB358' }}>
+                                {matRepairEstimate?.needsRepair ? `Cr$ ${matRepairEstimate.repairCost}` : 'OK'}
+                              </span>
+                            </div>
+                            <div className="um-metric-cell">
+                              <span className="um-metric-label">Consertado</span>
+                              <span className="um-metric-val" style={{ color: '#57C8C5' }}>
+                                Cr$ {matRepairEstimate?.repairedValue ?? (matAppraisal?.total ?? workbenchItem.listedPrice)}
+                              </span>
+                            </div>
                           </div>
-                          <div className="um-ctx-kv">
-                            <span>Peças / Supr. necessários</span>
-                            <span className="um-ctx-kv-val">
-                              {workbenchItem.internalFault ? '1 Peça ou 1 Supr.' : 'Opcional (limpeza)'}
-                            </span>
-                          </div>
-                          <div className="um-ctx-kv">
-                            <span>Custo de aquisição</span>
-                            <span className="um-ctx-kv-val">
-                              Cr$ {workbenchItem.acquisitionCost ?? 0}
-                            </span>
-                          </div>
-                          <div className="um-ctx-kv">
-                            <span>Preparo / reparo</span>
-                            <span className="um-ctx-kv-val">
-                              Cr$ {workbenchItem.serviceCost ?? 0}
-                            </span>
-                          </div>
-                          <div className="um-ctx-kv total">
-                            <span>Vale agora (estado atual)</span>
-                            <span className="um-ctx-kv-val" style={{ color: '#E29A3C' }}>
-                              Cr$ {matAppraisal?.total ?? workbenchItem.listedPrice}
-                            </span>
-                          </div>
-                          {matRepairEstimate && matRepairEstimate.needsRepair && (
-                            <>
+
+                          <button
+                            type="button"
+                            className="um-btn"
+                            style={{
+                              padding: '3px 8px',
+                              fontSize: 10,
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              width: '100%',
+                            }}
+                            onClick={() => setShowBenchDetails((prev) => !prev)}
+                          >
+                            <span>{showBenchDetails ? 'Ocultar custos e detalhes' : 'Ver custos e detalhes'}</span>
+                            {showBenchDetails ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                          </button>
+
+                          {showBenchDetails && (
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 4, paddingTop: 2 }}>
                               <div className="um-ctx-kv">
-                                <span>Reparo est. ({matRepairEstimate.repairActionLabel})</span>
-                                <span className="um-ctx-kv-val" style={{ color: '#DF7B75' }}>
-                                  Cr$ {matRepairEstimate.repairCost}
+                                <span>Defeito interno</span>
+                                <span className="um-ctx-kv-val" style={{ color: workbenchItem.scanned ? '#57C8C5' : 'var(--text-muted)' }}>
+                                  {workbenchItem.scanned
+                                    ? workbenchItem.internalFault ?? 'Circuito estável'
+                                    : state.tools.scanner
+                                      ? 'Usar Scanner'
+                                      : 'Sem Scanner'}
                                 </span>
                               </div>
                               <div className="um-ctx-kv">
-                                <span>Mercado se consertado</span>
-                                <span className="um-ctx-kv-val" style={{ color: '#57C8C5' }}>
-                                  Cr$ {matRepairEstimate.repairedValue}
+                                <span>Custo aquisição / preparo</span>
+                                <span className="um-ctx-kv-val">
+                                  Cr$ {workbenchItem.acquisitionCost ?? 0} / Cr$ {workbenchItem.serviceCost ?? 0}
                                 </span>
                               </div>
-                              {(() => {
+                              {matRepairEstimate && matRepairEstimate.needsRepair && (() => {
                                 const projectedBenchProfit =
                                   matRepairEstimate.repairedValue -
                                   ((workbenchItem.acquisitionCost ?? 0) +
@@ -3273,7 +3372,7 @@ export function App() {
                                     matRepairEstimate.repairCost);
                                 return (
                                   <div className="um-ctx-kv">
-                                    <span>Lucro previsto consertado</span>
+                                    <span>Lucro previsto ({matRepairEstimate.repairActionLabel})</span>
                                     <span
                                       className={`um-ctx-kv-val ${
                                         projectedBenchProfit >= 0 ? 'um-ctx-profit-pos' : 'um-ctx-profit-neg'
@@ -3284,11 +3383,11 @@ export function App() {
                                   </div>
                                 );
                               })()}
-                            </>
-                          )}
-                          {matAppraisal && matAppraisal.reasons.length > 0 && (
-                            <div className="um-meta-line" style={{ marginTop: 0 }}>
-                              {matAppraisal.reasons.join(' · ')}
+                              {matAppraisal && matAppraisal.reasons.length > 0 && (
+                                <div className="um-meta-line" style={{ marginTop: 0 }}>
+                                  {matAppraisal.reasons.join(' · ')}
+                                </div>
+                              )}
                             </div>
                           )}
                           <div className="um-step-chips">
@@ -3500,10 +3599,10 @@ export function App() {
                       <button
                         type="button"
                         className="um-btn um-btn-primary"
-                        disabled={!state.shopOpen}
+                        disabled={!state.shopOpen || arrivingClient !== null}
                         onClick={handleCallNextClient}
                       >
-                        {t.serveCustomer}
+                        {arrivingClient ? 'Entrando...' : t.serveCustomer}
                       </button>
                       {!state.shopOpen && (
                         <button
@@ -3581,7 +3680,7 @@ export function App() {
                               className="um-btn um-btn-cyan"
                               style={{ padding: '2px 8px', fontSize: 10 }}
                               onClick={() => {
-                                setPanelFocus('client_chat');
+                                setInspectorOpen(false);
                                 setShowClientModal(true);
                               }}
                             >
@@ -3628,8 +3727,6 @@ export function App() {
                             </span>
                           </div>
                         </div>
-
-                        <p className="um-inspector-speech">“{client.dialogue}”</p>
 
                         {/* Lista completa dos objetos no tapete (selecionável e em destaque) */}
                         <div className="um-inspector-block">
@@ -4156,7 +4253,10 @@ export function App() {
                               type="button"
                               className="um-btn um-btn-cyan"
                               style={{ padding: '2px 8px', fontSize: 10 }}
-                              onClick={() => setPanelFocus('client_chat')}
+                              onClick={() => {
+                                setInspectorOpen(false);
+                                setShowClientModal(true);
+                              }}
                             >
                               Conversar
                             </button>
@@ -4201,8 +4301,6 @@ export function App() {
                             </span>
                           </div>
                         </div>
-
-                        <p className="um-inspector-speech">“{client.dialogue}”</p>
 
                         {/* Lista completa dos itens da vitrine na bancada */}
                         <div className="um-inspector-block">
@@ -4512,13 +4610,21 @@ export function App() {
             <div className="um-tool-dock-bar" role="toolbar" aria-label="Ferramentas da mesa">
               <button
                 type="button"
-                className={`um-tool-btn ${!state.shopOpen || client !== null ? 'is-locked' : ''}`}
-                disabled={!state.shopOpen || client !== null}
+                className={`um-tool-btn ${!state.shopOpen || client !== null || arrivingClient !== null ? 'is-locked' : ''}`}
+                disabled={!state.shopOpen || client !== null || arrivingClient !== null}
                 onClick={handleCallNextClient}
-                title={!state.shopOpen ? 'Loja fechada' : client !== null ? 'Cliente já no balcão' : 'Chamar próximo cliente'}
+                title={
+                  !state.shopOpen
+                    ? 'Loja fechada'
+                    : arrivingClient !== null
+                      ? 'Cliente a caminho do balcão'
+                      : client !== null
+                        ? 'Cliente já no balcão'
+                        : 'Chamar próximo cliente'
+                }
               >
-                <Users size={19} color={state.shopOpen && !client ? '#57C8C5' : '#A99AA8'} />
-                <span>Atender</span>
+                <Users size={19} color={state.shopOpen && !client && !arrivingClient ? '#57C8C5' : '#A99AA8'} />
+                <span>{arrivingClient ? 'Entrando' : 'Atender'}</span>
               </button>
               <button
                 type="button"

@@ -679,8 +679,8 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
         id: 'tool_lupa',
         x: lupaX - 2,
         y: lupaY - 2,
-        w: 26,
-        h: 24,
+        w: 32,
+        h: 30,
         label: labels.tools.lupa.toUpperCase(),
         color: tools.lupa ? '#E29A3C' : '#A99AA8',
         available: tools.lupa,
@@ -689,8 +689,8 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
         id: 'tool_scanner',
         x: scannerX - 2,
         y: scannerY - 2,
-        w: 28,
-        h: 26,
+        w: 32,
+        h: 30,
         label: labels.tools.scanner.toUpperCase(),
         sublabel: tools.scanner ? undefined : labels.lockedTag,
         color: tools.scanner ? '#57C8C5' : '#A99AA8',
@@ -700,8 +700,8 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
         id: 'tool_limpador',
         x: limpadorX - 2,
         y: limpadorY - 2,
-        w: 28,
-        h: 24,
+        w: 32,
+        h: 30,
         label: labels.tools.limpador.toUpperCase(),
         color: tools.limpador ? '#79883D' : '#A99AA8',
         available: tools.limpador,
@@ -710,8 +710,8 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
         id: 'tool_solda',
         x: soldaX - 2,
         y: soldaY - 2,
-        w: 28,
-        h: 26,
+        w: 32,
+        h: 30,
         label: labels.tools.solda.toUpperCase(),
         sublabel: tools.solda ? undefined : labels.lockedTag,
         color: tools.solda ? '#E29A3C' : '#A99AA8',
@@ -721,8 +721,8 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
         id: 'tool_kitReparo',
         x: kitReparoX - 2,
         y: kitReparoY - 2,
-        w: 28,
-        h: 24,
+        w: 32,
+        h: 30,
         label: labels.tools.kitReparo.toUpperCase(),
         sublabel: tools.kitReparo ? undefined : labels.lockedTag,
         color: tools.kitReparo ? '#57C8C5' : '#A99AA8',
@@ -732,8 +732,8 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
         id: 'tool_etiquetadora',
         x: etiquetadoraX - 2,
         y: etiquetadoraY - 2,
-        w: 28,
-        h: 24,
+        w: 32,
+        h: 30,
         label: labels.tools.etiquetadora.toUpperCase(),
         sublabel: tools.etiquetadora ? undefined : labels.lockedTag,
         color: tools.etiquetadora ? '#E29A3C' : '#A99AA8',
@@ -743,8 +743,8 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
         id: 'tool_embaladora',
         x: embaladoraX - 2,
         y: embaladoraY - 2,
-        w: 30,
-        h: 26,
+        w: 34,
+        h: 32,
         label: labels.tools.embaladora.toUpperCase(),
         sublabel: tools.embaladora ? undefined : labels.lockedTag,
         color: tools.embaladora ? '#57C8C5' : '#A99AA8',
@@ -1207,6 +1207,7 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
 
     const render = (now: number) => {
       const t = now / 1000;
+      const off = power === 'apagao';
       const flicker = 0.055 + Math.sin(t * 7.2) * 0.011 + Math.sin(t * 19.3) * 0.005;
       // Periodic subterranean metro pass outside in Distrito 03 gallery (every 26s, lasts 2.2s)
       const metroPhase = t % 26;
@@ -1892,7 +1893,35 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
         p(bx + 1, by + 1, 1, 1, '#C2B6C4');
       }
 
-      // 8. Left Counter: Industrial CRT Management PC Terminal with cooling vents & live phosphor UI
+      // 8. Left Counter: modern flat management monitor with procedural live UI
+      const modernMonitor = getCachedSpriteImage('/sprites/box07/mesa/monitor.png');
+      if (modernMonitor) {
+        const monitorH = 74;
+        const monitorW = Math.round(monitorH * (modernMonitor.naturalWidth / modernMonitor.naturalHeight));
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(modernMonitor, pcX, pcY, monitorW, monitorH);
+        ctx.restore();
+        p(pcX + 7, pcY + 7, 68, 38, off ? '#081017' : '#0A2027');
+        if (!off) {
+          p(pcX + 10, pcY + 10, 58, 3, '#2C7777');
+          for (let i = 0; i < 5; i++) {
+            p(pcX + 10, pcY + 18 + i * 5, 12 - (i % 3) * 2, 2, i === 1 ? '#57C8C5' : '#2F6066');
+          }
+          for (let i = 0; i < 2; i++) {
+            const pulse = Math.floor(Math.sin(t * 3 + i) * 3);
+            p(pcX + 28, pcY + 18 + i * 13, 30, 9, '#102D35');
+            p(pcX + 30, pcY + 21 + i * 13, 12 + pulse, 2, i ? '#E29A3C' : '#57C8C5');
+            for (let j = 0; j < 9; j++) {
+              const bar = 2 + Math.floor((Math.sin(t * 2 + j * 0.8 + i) + 1) * 2);
+              p(pcX + 30 + j * 2, pcY + 29 + i * 13 - bar, 1, bar, i ? '#B0703C' : '#3B8E8C');
+            }
+          }
+          p(pcX + 10, pcY + 34, 4, 1, '#8CEAE1');
+          p(pcX + 58, pcY + 34, 7, 2, Math.floor(t * 2) % 2 ? '#79883D' : '#B8CD6A');
+        }
+      } else {
       p(pcX + 2, pcY + 72, 78, 3, 'rgba(12, 9, 16, 0.5)');
       p(pcX - 1, pcY - 1, 84, 76, '#17131E');
       p(pcX, pcY, 82, 74, '#27212D');
@@ -1949,6 +1978,8 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       p(pcX + 54, pcY + 57, 7, 5, '#221C29');
       p(pcX + 64, pcY + 58, 3, 3, Math.floor(t * 2) % 2 === 0 ? '#79883D' : '#B8CD6A');
       p(pcX + 69, pcY + 58, 2, 3, '#E29A3C');
+
+      }
 
       // 9. INTERACTIVE OBJECT: Caneca de Café (cork coaster + glazed ceramic mug + metro ripple + steam)
       p(mugX - 1, mugY + 13, 18, 6, '#17131E');
@@ -2039,6 +2070,21 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
         }
         p(trayX + 33, trayY + 5, 3, 3, '#FFB84D');
       }
+
+      // 11. Physical tools with uniform docking slots around the repair mat.
+      const toolSlot = (x: number, y: number, w: number, h: number, active: boolean, accent: string) => {
+        p(x - 3, y - 3, w + 6, h + 6, '#17131E');
+        p(x - 2, y - 2, w + 4, h + 4, '#2A2331');
+        p(x - 1, y - 1, w + 2, 1, active ? accent : '#49404A');
+        p(x, y + h + 1, w, 1, '#15111A');
+      };
+      toolSlot(lupaX, lupaY, 22, 20, tools.lupa, '#E29A3C');
+      toolSlot(scannerX, scannerY, 24, 22, tools.scanner, '#57C8C5');
+      toolSlot(limpadorX, limpadorY, 24, 20, tools.limpador, '#79883D');
+      toolSlot(soldaX, soldaY, 24, 22, tools.solda, '#E29A3C');
+      toolSlot(kitReparoX, kitReparoY, 24, 20, tools.kitReparo, '#57C8C5');
+      toolSlot(etiquetadoraX, etiquetadoraY, 24, 22, tools.etiquetadora, '#E29A3C');
+      toolSlot(embaladoraX, embaladoraY, 26, 22, tools.embaladora, '#57C8C5');
 
       // 11. PHYSICAL TOOLS ON COUNTER (LEFT OF MAT: Lupa, Scanner)
       // Lupa de Bancada with polished brass ring, convex cyan lens glint & turned walnut handle
@@ -2327,6 +2373,19 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
           return true;
         });
       }
+
+      // Camada atmosférica do subsolo: bordas fechadas, centro legível e profundidade.
+      ctx.save();
+      const depth = ctx.createRadialGradient(cx, wallTop + Math.round((counterY - wallTop) * 0.52), 42, cx, wallTop + Math.round((counterY - wallTop) * 0.52), Math.max(W, H) * 0.7);
+      depth.addColorStop(0, 'rgba(5, 7, 15, 0)');
+      depth.addColorStop(0.58, 'rgba(5, 7, 15, 0.08)');
+      depth.addColorStop(1, 'rgba(5, 7, 15, 0.42)');
+      ctx.fillStyle = depth;
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(5, 7, 15, 0.18)';
+      ctx.fillRect(0, wallTop + 20, W, 5);
+      ctx.fillRect(0, counterY - 3, W, 3);
+      ctx.restore();
 
       // 15. Hover Highlight only on pixel canvas (text tooltip rendered crisp in HiDPI DOM overlay)
       if (power === 'apagao') {

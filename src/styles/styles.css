@@ -617,6 +617,101 @@ select:focus-visible {
   display: flex;
 }
 
+.um-inspector-edge-toggle {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 62;
+  background: rgba(18, 15, 23, 0.92);
+  border: 1px solid #8F4A1E;
+  outline: 1px solid #1E130B;
+  color: #FEF3C7;
+  font-family: "Pixelify Sans", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75);
+}
+
+.um-inspector-edge-toggle:hover {
+  border-color: #E29A3C;
+  color: #E29A3C;
+}
+
+.um-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.um-metric-cell {
+  background: var(--bg-void);
+  border: 1px solid var(--border-steel);
+  border-radius: 3px;
+  padding: 6px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.um-metric-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.um-metric-val {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.um-door-flash {
+  position: absolute;
+  left: 11%;
+  top: 14%;
+  width: 13%;
+  height: 45%;
+  background: radial-gradient(ellipse at center, rgba(254, 243, 199, 0.55) 0%, rgba(226, 154, 60, 0.2) 55%, transparent 75%);
+  animation: umDoorFlash 1.05s ease-out forwards;
+}
+
+.um-client-walk-track {
+  position: absolute;
+  top: 33%;
+  animation: umClientWalkAcross 1.05s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+.um-client-walk-bob {
+  animation: umClientWalkBob 0.28s ease-in-out infinite;
+}
+
+@keyframes umDoorFlash {
+  0% { opacity: 0; }
+  22% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+@keyframes umClientWalkAcross {
+  0% { left: 14%; opacity: 0; }
+  12% { opacity: 1; }
+  100% { left: 43%; opacity: 1; }
+}
+
+@keyframes umClientWalkBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
 .um-ctx-kicker {
   font-family: "JetBrains Mono", monospace;
   font-size: 11px;
