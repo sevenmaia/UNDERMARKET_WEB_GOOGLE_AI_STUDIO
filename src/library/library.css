@@ -690,3 +690,201 @@ body {
   font-size: 13px;
   resize: vertical;
 }
+
+/* Multi-Page Portal Layout & Playable NPC Stage */
+.lib-portal {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 18px;
+  align-items: start;
+}
+
+.lib-mobile-menu-btn {
+  display: none;
+}
+
+.lib-sidebar {
+  background: var(--lib-panel);
+  border: 1px solid var(--lib-border);
+  border-radius: 6px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.lib-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lib-nav-group-title {
+  font-family: var(--lib-font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--lib-cyan);
+  padding: 0 4px;
+}
+
+.lib-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lib-nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: #0c1018;
+  color: var(--lib-muted);
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: all 0.12s ease;
+}
+
+.lib-nav-item:hover {
+  border-color: var(--lib-border-hi);
+  color: var(--lib-text);
+  background: #141a28;
+}
+
+.lib-nav-item.is-active {
+  border-color: var(--lib-amber);
+  background: var(--lib-amber-soft);
+  color: #fde68a;
+}
+
+.lib-nav-item-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lib-nav-item-left span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lib-main-area {
+  min-width: 0;
+}
+
+.lib-page-breadcrumb {
+  display: inline-block;
+  font-family: var(--lib-font-mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--lib-cyan);
+}
+
+.pg-stage-wrap {
+  position: relative;
+  border: 1px solid var(--lib-border-hi);
+  border-radius: 5px;
+  background: #080a10;
+  overflow: hidden;
+}
+
+.pg-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 960 / 420;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.pg-hud-overlay {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.pg-controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: #0b0f18;
+  border: 1px solid var(--lib-border);
+  border-radius: 5px;
+}
+
+.pg-roster-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  max-height: 290px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.pg-roster-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 4px;
+  border: 1px solid var(--lib-border);
+  background: #0c1018;
+  color: var(--lib-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pg-roster-chip:hover {
+  border-color: var(--lib-border-hi);
+  background: #141a28;
+}
+
+.pg-roster-chip.is-selected {
+  border-color: var(--lib-amber);
+  background: rgba(226, 154, 60, 0.16);
+}
+
+@media (max-width: 1040px) {
+  .lib-portal {
+    grid-template-columns: 1fr;
+  }
+
+  .lib-mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .lib-sidebar {
+    display: none;
+    position: static;
+    max-height: none;
+  }
+
+  .lib-sidebar.is-open {
+    display: flex;
+  }
+}
+

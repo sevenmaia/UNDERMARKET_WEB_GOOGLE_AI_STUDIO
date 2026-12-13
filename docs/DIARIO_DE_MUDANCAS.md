@@ -1,5 +1,20 @@
 # Diário de Mudanças & Rastreio de Bugs — UNDERMARKET
 
+## [2026-12-13 13:06] — Biblioteca Multi-Páginas por Categoria + Simulador Interativo Jogável de NPCs
+- **Responsável:** Agente Mestre / Orquestrador
+- **Pedido:** Reorganizar a biblioteca independente em páginas reais por categoria (sem filtro genérico de categorias) e transformar a inspeção de NPCs em um simulador visual jogável onde seja possível testar andar, correr, cansar, ficar parado, sentar e lutar na arena ao vivo.
+- **O que foi mudado:**
+  - `src/library/NpcPlaygroundPage.tsx`: criado simulador interativo em Canvas 2D conectado ao motor `24×44` (`drawUnifiedCharacter` / `drawUnifiedCounterBust`) com 3 cenários selecionáveis:
+    - **Rua Subterrânea:** câmera seguindo o NPC entre props reais (`/sprites/rua/`), controles de andar (`A/D`), correr com poeira e barra de fôlego (`Shift`), estado cansado/exausto com gotas de suor (`C` ou automático ao zerar fôlego), sentar (`S`), frente (`F`), costas (`B`) e modo silhueta (`V`);
+    - **Ringue da Arena:** luta ao vivo com seleção de oponente, botão `Luvas de Boxe`, toggle `Auto-Sparring`, passos em guarda (`combat_guard`), `Jab [J]`, `Hook [K]`, `Bloqueio [L]`, `Hit [H]` com faíscas de impacto e `K.O. [O]`;
+    - **Balcão Box 07:** animação completa porta abrindo → caminhada até o balcão → busto frontal animado com slider manual de progresso e replay;
+    - Inclui seletor rápido de todos os NPCs do elenco, velocidade (`0.25x` / `0.5x` / `1x`), zoom/escala e overlay da matriz `24×44`.
+  - `src/library/libraryCatalog.ts`, `src/library/AssetGalleryTab.tsx`, `src/library/LibraryApp.tsx`, `src/library/library.css`:
+    - Substituídas as 5 abas com filtro `<select>` por **16 páginas dedicadas com menu lateral fixo e roteamento por URL hash (`#/...`)**: Simulador Jogável, Catálogo 360°, Ferramentas, Componentes, Relíquias, Eletrônicos, Rádios, Decorações da Rua, Fachadas D03, Prédios & Casas D04, Serviços/Parallax D04, Box 07 Estrutura, Box 07 Mesa, Mercados Fundos, Mercados Retratos e Pranchas de Referência.
+- **Arquivos afetados:** `src/library/NpcPlaygroundPage.tsx`, `src/library/libraryCatalog.ts`, `src/library/AssetGalleryTab.tsx`, `src/library/LibraryApp.tsx`, `src/library/library.css`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `cmd /c "npx tsc --noEmit && npm run build && npm run build:library"` aprovado com `0` erros (`1619` módulos em `dist/` e `1586` módulos em `dist-library/`); `dist/` mantido limpo sem biblioteca; servidor independente respondendo HTTP `200` em `http://localhost:3002/`.
+- **Commit / Deploy:** Somente local (`http://localhost:3002/`, fora do deploy de produção) + GitHub `main`.
+
 ## [2026-12-13 00:58] — Intro Curta da História, Guia Visual Prático & Edição de Nome/Loja
 - **Responsável:** Agente Mestre / Orquestrador
 - **Pedido:** Adicionar tutoriais/guias simples explicando onde fica cada coisa e o que faz, introdução curta com a história do jogo, e opção clara para mudar o nome do personagem e o nome/letreiro da loja.

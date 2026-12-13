@@ -1,6 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Search, X, ZoomIn, Download } from 'lucide-react';
-import type { GalleryAssetEntry, GalleryBgMode, LibraryTabId, ReviewStatus } from './libraryCatalog';
+import type {
+  GalleryAssetEntry,
+  GalleryBgMode,
+  LibraryPageId,
+  ReviewStatus,
+} from './libraryCatalog';
 
 interface AssetReviewRecord {
   status: ReviewStatus;
@@ -21,7 +26,8 @@ function loadReviews(): Record<string, AssetReviewRecord> {
 }
 
 interface AssetGalleryTabProps {
-  tabId: Exclude<LibraryTabId, 'npcs'>;
+  pageId: LibraryPageId;
+  sectionLabel: string;
   title: string;
   description: string;
   items: GalleryAssetEntry[];
@@ -31,7 +37,8 @@ interface AssetGalleryTabProps {
 }
 
 export const AssetGalleryTab: React.FC<AssetGalleryTabProps> = ({
-  tabId,
+  pageId,
+  sectionLabel,
   title,
   description,
   items,
@@ -40,7 +47,6 @@ export const AssetGalleryTab: React.FC<AssetGalleryTabProps> = ({
   streetScaleItems = [],
 }) => {
   const [search, setSearch] = useState('');
-  const [subgroupFilter, setSubgroupFilter] = useState<string>('Todos');
   const [reviewFilter, setReviewFilter] = useState<'all' | 'approved' | 'rejected' | 'pending'>('all');
   const [bgMode, setBgMode] = useState<GalleryBgMode>('dark');
   const [reviews, setReviews] = useState<Record<string, AssetReviewRecord>>(loadReviews);
@@ -48,30 +54,20 @@ export const AssetGalleryTab: React.FC<AssetGalleryTabProps> = ({
   const [dimensions, setDimensions] = useState<Record<string, string>>({});
   const [zoomItem, setZoomItem] = useState<GalleryAssetEntry | null>(null);
 
-  const subgroups = useMemo(() => {
-    const set = new Set<string>();
-    for (const item of items) {
-      set.add(item.subgroup);
-    }
-    return ['Todos', ...Array.from(set)];
-  }, [items]);
-
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
     return items.filter((item) => {
-      if (subgroupFilter !== 'Todos' && item.subgroup !== subgroupFilter) return false;
       const st = reviews[item.id]?.status ?? 'pending';
       if (reviewFilter !== 'all' && st !== reviewFilter) return false;
       if (!q) return true;
       return (
         item.name.toLowerCase().includes(q) ||
         item.id.toLowerCase().includes(q) ||
-        item.subgroup.toLowerCase().includes(q) ||
         item.src.toLowerCase().includes(q) ||
         (item.tags ?? []).some((tag) => tag.toLowerCase().includes(q))
       );
     });
-  }, [items, search, subgroupFilter, reviewFilter, reviews]);
+  }, [items, search, reviewFilter, reviews]);
 
   const stats = useMemo(() => {
     let approved = 0;
@@ -113,7 +109,8 @@ export const AssetGalleryTab: React.FC<AssetGalleryTabProps> = ({
   const handleExportReviews = () => {
     const payload = {
       exportedAt: new Date().toISOString(),
-      section: tabId,
+      page: pageId,
+      category: title,
       summary: stats,
       entries: items.map((item) => ({
         id: item.id,
@@ -128,7 +125,7 @@ export const AssetGalleryTab: React.FC<AssetGalleryTabProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `undermarket_parecer_${tabId}.json`;
+    a.download = `undermarket_parecer_${pageId}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -146,13 +143,16 @@ export const AssetGalleryTab: React.FC<AssetGalleryTabProps> = ({
       <div className="lib-card-panel" style={{ marginBottom: 16 }}>
         <div className="lib-section-head">
           <div>
-            <h2>{title}</h2>
+            <span className="lib-page-breadcrumb">
+              {sectionLabel} / {title}
+            </span>
+            <h2 style={{ marginTop: 4 }}>{title}</h2>
             <p className="lib-subtitle" style={{ marginTop: 4 }}>
               {description}
             </p>
           </div>
           <div className="lib-toolbar-group">
-            <span className="lib-badge muted">Total: {stats.total}</span>
+            <span className="lib-badge muted">Itens: {stats.total}</span>
             <span className="lib-badge local">Aprovados: {stats.approved}</span>
             <span className="lib-badge amber">Revisar: {stats.rejected}</span>
             <button type="button" className="lib-btn" onClick={handleExportReviews}>
@@ -169,8 +169,8 @@ export const AssetGalleryTab: React.FC<AssetGalleryTabProps> = ({
               <input
                 type="text"
                 className="lib-input"
-                style={{ paddingLeft: 30, minWidth: 240 }}
-                placeholder="Buscar por nome, ID, caminho..."
+                style={{ paddingLeft: 30, minWidth: 230 }}
+                placeholder="Buscar nesta página..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -178,29 +178,16 @@ export const AssetGalleryTab: React.FC<AssetGalleryTabProps> = ({
 
             <select
               className="lib-select"
-              aria-label="Filtrar subgrupo"
-              value={subgroupFilter}
-              onChange={(e) => setSubgroupFilter(e.target.value)}
-            >
-              {subgroups.map((sg) => (
-                <option key={sg} value={sg}>
-                  {sg}
-                </option>
-              ))}
-            </select>
-
-            <select
-              className="lib-select"
-              aria-label="Filtrar status"
+              aria-label="Filtrar status de aprovação"
               value={reviewFilter}
               onChange={(e) =>
                 setReviewFilter(e.target.value as 'all' | 'approved' | 'rejected' | 'pending')
               }
             >
-              <option value="all">Todos os status</option>
-              <option value="approved">✓ Aprovados</option>
-              <option value="rejected">✕ Para revisar</option>
-              <option value="pending">Pendentes</option>
+              <option value="all">Todos ({stats.total})</option>
+              <option value="approved">✓ Aprovados ({stats.approved})</option>
+              <option value="rejected">✕ Para revisar ({stats.rejected})</option>
+              <option value="pending">Pendentes ({stats.pending})</option>
             </select>
           </div>
 
@@ -365,7 +352,7 @@ export const AssetGalleryTab: React.FC<AssetGalleryTabProps> = ({
 
       {filteredItems.length === 0 && (
         <div className="lib-card-panel" style={{ textAlign: 'center', color: '#93a1b8' }}>
-          Nenhum asset encontrado com os filtros atuais.
+          Nenhum asset encontrado nesta página com os filtros atuais.
         </div>
       )}
 

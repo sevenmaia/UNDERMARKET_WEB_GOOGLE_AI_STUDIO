@@ -8,6 +8,23 @@ import {
 } from '../engine/unifiedCharacter';
 
 export type LibraryTabId = 'npcs' | 'objetos' | 'rua' | 'fachadas' | 'ambientes';
+export type LibraryPageId =
+  | 'npc-playground'
+  | 'npc-catalogo'
+  | 'obj-radios'
+  | 'obj-eletronicos'
+  | 'obj-ferramentas'
+  | 'obj-reliquias'
+  | 'obj-componentes'
+  | 'mundo-rua'
+  | 'mundo-fachadas-d03'
+  | 'mundo-casas-d04'
+  | 'mundo-servicos-d04'
+  | 'cen-box07-estrutura'
+  | 'cen-box07-mesa'
+  | 'cen-mercados-fundos'
+  | 'cen-mercados-retratos'
+  | 'cen-referencias';
 export type GalleryBgMode = 'dark' | 'checker' | 'subsolo';
 export type ReviewStatus = 'pending' | 'approved' | 'rejected';
 
@@ -736,3 +753,216 @@ export const LIBRARY_ENV_ASSETS: GalleryAssetEntry[] = [
   { id: 'ref_itens', name: 'Referência · Itens e Equipamentos', subgroup: 'Referências Internas (Local)', badge: 'Ref Arte', src: '/sprites/referencias/ref_itens.jpg' },
   { id: 'ref_posters', name: 'Referência · Cartazes e Placas', subgroup: 'Referências Internas (Local)', badge: 'Ref Arte', src: '/sprites/referencias/ref_posters.jpg' },
 ];
+
+export interface LibraryPageDef {
+  id: LibraryPageId;
+  hash: string;
+  label: string;
+  title: string;
+  description: string;
+  count: number;
+  items?: GalleryAssetEntry[];
+  largePreview?: boolean;
+  showStreetScaleStrip?: boolean;
+}
+
+export interface LibraryPageSection {
+  groupTitle: string;
+  pages: LibraryPageDef[];
+}
+
+const bySubgroup = (list: GalleryAssetEntry[], subgroups: string[]): GalleryAssetEntry[] =>
+  list.filter((item) => subgroups.includes(item.subgroup));
+
+const RADIO_ITEMS = bySubgroup(LIBRARY_OBJECTS, ['Rádio']);
+const ELETRONICO_ITEMS = bySubgroup(LIBRARY_OBJECTS, ['Eletrônico']);
+const FERRAMENTA_ITEMS = bySubgroup(LIBRARY_OBJECTS, ['Ferramenta']);
+const RELIQUIA_ITEMS = bySubgroup(LIBRARY_OBJECTS, ['Relíquia']);
+const COMPONENTE_ITEMS = bySubgroup(LIBRARY_OBJECTS, ['Componente']);
+
+const FACHADAS_D03 = bySubgroup(LIBRARY_FACADES, ['Fachadas D03 (Comércio)']);
+const CASAS_D04 = bySubgroup(LIBRARY_FACADES, ['Fachadas D04 (Moradias & Bairro)']);
+const SERVICOS_PARALLAX_D04 = bySubgroup(LIBRARY_FACADES, [
+  'Fachadas D04 (Serviços & Lazer)',
+  'Fachadas D04 (Transporte)',
+  'Fundos Subterrâneos D04',
+]);
+
+const BOX07_ESTRUTURA = bySubgroup(LIBRARY_ENV_ASSETS, ['Box 07 (Estrutura)']);
+const BOX07_MESA = bySubgroup(LIBRARY_ENV_ASSETS, ['Box 07 (Mesa & Ferramentas)']);
+const MERCADOS_FUNDOS = bySubgroup(LIBRARY_ENV_ASSETS, ['Mercados D03 (Fundos)']);
+const MERCADOS_RETRATOS = bySubgroup(LIBRARY_ENV_ASSETS, ['Mercados D03 (Retratos)']);
+const REFERENCIAS_LOCAIS = bySubgroup(LIBRARY_ENV_ASSETS, ['Referências Internas (Local)']);
+
+export const LIBRARY_PAGE_SECTIONS: LibraryPageSection[] = [
+  {
+    groupTitle: 'Elenco & Teste ao Vivo',
+    pages: [
+      {
+        id: 'npc-playground',
+        hash: '/npcs/simulador',
+        label: 'Simulador Jogável (Rua / Arena / Balcão)',
+        title: 'Simulador Jogável de NPCs',
+        description: 'Controle qualquer NPC ao vivo: andar, correr, cansar, sentar, entrar no balcão e lutar na Arena.',
+        count: LIBRARY_CHARACTERS.length,
+      },
+      {
+        id: 'npc-catalogo',
+        hash: '/npcs/turnaround',
+        label: 'Catálogo 360° + Rosto + Editor',
+        title: 'Catálogo 360° & Editor de Elenco',
+        description: 'Visualização simultânea de frente, costas, perfis, busto e laboratório de cores/acessórios.',
+        count: LIBRARY_CHARACTERS.length,
+      },
+    ],
+  },
+  {
+    groupTitle: 'Objetos de Inventário',
+    pages: [
+      {
+        id: 'obj-ferramentas',
+        hash: '/objetos/ferramentas',
+        label: 'Ferramentas & Oficina',
+        title: 'Objetos · Ferramentas & Oficina',
+        description: 'Ferramentas manuais, instrumentos de bancada, lupas, etiquetadoras e chaves com níveis Nv.0–Nv.3.',
+        count: FERRAMENTA_ITEMS.length,
+        items: FERRAMENTA_ITEMS,
+      },
+      {
+        id: 'obj-componentes',
+        hash: '/objetos/componentes',
+        label: 'Componentes & Sucata',
+        title: 'Objetos · Componentes & Sucata',
+        description: 'Peças eletrônicas, válvulas, bobinas, placas e sucata recuperável de reparo.',
+        count: COMPONENTE_ITEMS.length,
+        items: COMPONENTE_ITEMS,
+      },
+      {
+        id: 'obj-reliquias',
+        hash: '/objetos/reliquias',
+        label: 'Relíquias & Bebidas',
+        title: 'Objetos · Relíquias & Bebidas',
+        description: 'Relíquias pré-colapso, garrafas antigas, relógios, itens raros e colecionáveis.',
+        count: RELIQUIA_ITEMS.length,
+        items: RELIQUIA_ITEMS,
+      },
+      {
+        id: 'obj-eletronicos',
+        hash: '/objetos/eletronicos',
+        label: 'Eletrônicos',
+        title: 'Objetos · Eletrônicos',
+        description: 'Notebooks militares, visores táticos NVG, scanners portáteis e eletrônicos de precisão.',
+        count: ELETRONICO_ITEMS.length,
+        items: ELETRONICO_ITEMS,
+      },
+      {
+        id: 'obj-radios',
+        hash: '/objetos/radios',
+        label: 'Rádios',
+        title: 'Objetos · Rádios',
+        description: 'Rádios transceptores de duto e aparelhos de comunicação subterrânea (Nv.0–Nv.3).',
+        count: RADIO_ITEMS.length,
+        items: RADIO_ITEMS,
+      },
+    ],
+  },
+  {
+    groupTitle: 'Mundo & Arquitetura',
+    pages: [
+      {
+        id: 'mundo-rua',
+        hash: '/mundo/decoracoes-rua',
+        label: 'Decorações da Rua',
+        title: 'Decorações Urbanas da Rua (Estilo Monumento)',
+        description: 'Props da rua em pixel art 16-bit frontal alinhados proporcionalmente ao Monumento dos Trabalhadores.',
+        count: LIBRARY_STREET_PROPS.length,
+        items: LIBRARY_STREET_PROPS,
+        showStreetScaleStrip: true,
+      },
+      {
+        id: 'mundo-fachadas-d03',
+        hash: '/mundo/fachadas-d03',
+        label: 'Fachadas D03 (Comércio)',
+        title: 'Fachadas Comerciais · Distrito 03',
+        description: 'Fachadas comerciais do Distrito 03 com placas vazias para letreiro dinâmico.',
+        count: FACHADAS_D03.length,
+        items: FACHADAS_D03,
+        largePreview: true,
+      },
+      {
+        id: 'mundo-casas-d04',
+        hash: '/mundo/casas-d04',
+        label: 'Prédios & Casas D04',
+        title: 'Prédios & Casas Residenciais · Distrito 04',
+        description: 'Blocos habitacionais, sobrados, condomínios de 3 a 5 andares e a casa herdada do Bloco B-04.',
+        count: CASAS_D04.length,
+        items: CASAS_D04,
+        largePreview: true,
+      },
+      {
+        id: 'mundo-servicos-d04',
+        hash: '/mundo/servicos-parallax-d04',
+        label: 'Serviços, Metrô & Fundos D04',
+        title: 'Serviços, Transporte & Parallax · Distrito 04',
+        description: 'Padaria, bar familiar, consultório, cine-teatro, estação de metrô, elevador e fundos parallax.',
+        count: SERVICOS_PARALLAX_D04.length,
+        items: SERVICOS_PARALLAX_D04,
+        largePreview: true,
+      },
+    ],
+  },
+  {
+    groupTitle: 'Box 07, Mercados & Refs',
+    pages: [
+      {
+        id: 'cen-box07-estrutura',
+        hash: '/cenarios/box07-estrutura',
+        label: 'Box 07 · Estrutura Interna',
+        title: 'Box 07 · Estrutura & Móveis Internos',
+        description: 'Parede, porta blindada, armário/vitrine, bancada, tampo e quadro da família.',
+        count: BOX07_ESTRUTURA.length,
+        items: BOX07_ESTRUTURA,
+        largePreview: true,
+      },
+      {
+        id: 'cen-box07-mesa',
+        hash: '/cenarios/box07-mesa',
+        label: 'Box 07 · Mesa & Ferramentas',
+        title: 'Box 07 · Mesa & Ferramentas Táteis',
+        description: 'Lupa, scanner, limpador, solda, kit de reparo, monitor PC, prancheta, rádio e caneca.',
+        count: BOX07_MESA.length,
+        items: BOX07_MESA,
+      },
+      {
+        id: 'cen-mercados-fundos',
+        hash: '/cenarios/mercados-fundos',
+        label: 'Mercados D03 · Fundos',
+        title: 'Mercados D03 · Cenários de Fundo',
+        description: 'Fundos de tela dos mercados: Ferro-Velho, Oficina, Doca, Barracas e Bar.',
+        count: MERCADOS_FUNDOS.length,
+        items: MERCADOS_FUNDOS,
+        largePreview: true,
+      },
+      {
+        id: 'cen-mercados-retratos',
+        hash: '/cenarios/mercados-retratos',
+        label: 'Mercados D03 · Retratos',
+        title: 'Mercados D03 · Retratos de Mercadores',
+        description: 'Retratos dos atendentes usados nas cenas de negociação dos mercados do D03.',
+        count: MERCADOS_RETRATOS.length,
+        items: MERCADOS_RETRATOS,
+      },
+      {
+        id: 'cen-referencias',
+        hash: '/referencias/pranchas-internas',
+        label: 'Pranchas de Referência (Local)',
+        title: 'Pranchas de Referência Interna (Exclusivo Local)',
+        description: 'Guias visuais de estilo e pose para produção de arte — bloqueados em produção.',
+        count: REFERENCIAS_LOCAIS.length,
+        items: REFERENCIAS_LOCAIS,
+        largePreview: true,
+      },
+    ],
+  },
+];
+
