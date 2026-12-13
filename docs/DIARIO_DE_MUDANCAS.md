@@ -1,5 +1,25 @@
 # Diário de Mudanças & Rastreio de Bugs — UNDERMARKET
 
+## [2026-12-13 13:32] — Laboratório de Combate & Tiro na Biblioteca (`#/combate/arena-armas`)
+- **Responsável:** Coordenador / Antigravity
+- **Pedido:** Detalhar o combate da arena (mãos/luvas de boxe, golpes com fases e efeitos visuais de impacto/crítico) e criar uma mecânica de combate com armas de fogo e tiro para missões subterrâneas, tudo primeiro dentro da Biblioteca para aprovação antes de integrar ao jogo principal.
+- **O que foi mudado:**
+  - `src/library/combatRenderer.ts`: criado renderizador de combate em sub-pixels (`drawDetailedFighter` com luvas esculpidas/polegar/bandagens ou punhos enfaixados, golpes multi-fase `jab`, `hook`, `uppercut` com smear arcs, `block`, pós-imagem de `dodge`, `hit` flash e estrelas de `ko`; `drawDetailedGunner` e `WEAPON_SPECS` com `Pistola 9mm "Relé"`, `Escopeta "Tubo-12"` e `Carabina "Viga-30"`, mira orientada ao cursor, agachamento de cobertura, recuo, muzzle flash em múltiplas camadas e âncoras exatas de cano/ejeção).
+  - `src/library/combatAudio.ts`: sintetizador procedural Web Audio para socos, bloqueios, impactos normais/críticos, sino de K.O., disparos distintos por arma, recarga, clique seco e estojos no chão (com botão de mudo).
+  - `src/library/CombatLabPage.tsx`: criada página interativa (`960×440`) com alternância entre **Arena de Boxe Detalhada** (barras de HP/Fôlego/Crítico, combo, `hitstop`, tremor direcional, ondas de choque, faíscas, `Forçar Crítico`, `Auto-Sparring`, câmera lenta `1×/0.5×/0.25×` e seletor de lutadores) e **Combate com Armas & Tiro** (corredor subterrâneo com cobertura proporcional via `caixote_madeira.png` e `tambor_industrial.png`, saqueadores com mira telegrafada, headshots críticos, estojos quicando e ondas dinâmicas), mantendo o jogo principal inalterado até aprovação.
+  - `src/library/libraryCatalog.ts`, `src/library/LibraryApp.tsx`, `src/library/library.css`: registrada rota `#/combate/arena-armas` (`npc-combate`) no grupo **Elenco & Teste ao Vivo** e estilos do painel de combate.
+- **Arquivos afetados:** `src/library/combatAudio.ts`, `src/library/combatRenderer.ts`, `src/library/CombatLabPage.tsx`, `src/library/libraryCatalog.ts`, `src/library/LibraryApp.tsx`, `src/library/library.css`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build` (`dist/` limpo, sem `biblioteca.html`) e `npm run build:library` (`dist-library/`) aprovados com código `0`; `http://localhost:3002/` respondeu HTTP `200`.
+
+## [2026-12-13 13:10] — Bíblia Canônica de Lore & Mundo para NotebookLM (`docs/LORE_MUNDO.md`)
+- **Responsável:** Chat 02 · Lore do Game & Mundo
+- **Pedido:** Organizar toda a lore do jogo e a história geral em um documento pronto para criar um notebook no Gemini (Google NotebookLM).
+- **O que foi mudado:**
+  - `docs/LORE_MUNDO.md`: criada a Bíblia Canônica de Lore em 12 seções otimizada para NotebookLM (sem caixas/diagramas ASCII e com marcações `[CÂNONE CONFIRMADO]`, `[PROPOSTA / EM DESENVOLVIMENTO]` e `[EM ABERTO / EXPANSÃO PLANEJADA]`), consolidando regras invioláveis, linha do tempo (2030–~2110 e marcos locais), dossiê dos "Fantasmas", geopolítica regional (Nova Liberdade, Lago Verde, Forte de Ferro, Sem Bandeiras, nômades menores, abrigos familiares e 6 cidades em aberto), política/economia `$PML`, licenças e mercado paralelo, os 7 distritos e transportes, legado da Família Carvalho e Box 07, cultura/profissões, galeria completa de NPCs (canônicos do código + novos arquétipos e economia viva), boletins/rumores e guia de prompts prontos para o NotebookLM.
+- **Arquivos afetados:** `docs/LORE_MUNDO.md`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `cmd /c "npx tsc --noEmit && npm run build"` aprovado com código `0` (`1619` módulos transformados, `dist/index.html` e assets gerados); validação UTF-8 de `docs/LORE_MUNDO.md` confirmou `346` linhas sem caracteres de diagramação ASCII.
+- **Commit / Deploy:** Não realizados (escopo exclusivo de documentação).
+
 ## [2026-12-13 13:06] — Biblioteca Multi-Páginas por Categoria + Simulador Interativo Jogável de NPCs
 - **Responsável:** Agente Mestre / Orquestrador
 - **Pedido:** Reorganizar a biblioteca independente em páginas reais por categoria (sem filtro genérico de categorias) e transformar a inspeção de NPCs em um simulador visual jogável onde seja possível testar andar, correr, cansar, ficar parado, sentar e lutar na arena ao vivo.

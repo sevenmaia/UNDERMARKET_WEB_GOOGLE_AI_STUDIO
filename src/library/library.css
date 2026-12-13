@@ -888,3 +888,115 @@ body {
   }
 }
 
+/* ============================================================
+ * LABORATÓRIO DE COMBATE & TIRO
+ * ============================================================ */
+.combat-lab-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.combat-top-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.combat-mode-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.combat-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 6px;
+  border: 1px solid var(--lib-border);
+  background: var(--lib-panel-2);
+  color: var(--lib-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.combat-mode-btn:hover {
+  border-color: var(--lib-amber);
+  color: var(--lib-text);
+}
+
+.combat-mode-btn.is-active {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: var(--lib-amber);
+  color: #fde68a;
+}
+
+.combat-quick-toggles,
+.combat-slowmo-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pg-stage-wrap.is-aiming .pg-canvas {
+  cursor: crosshair;
+}
+
+.combat-hud-event {
+  font-size: 12px;
+  color: #cbd5e1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.combat-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+}
+
+.combat-action-group {
+  background: rgba(15, 19, 28, 0.72);
+  border: 1px solid var(--lib-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.combat-group-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--lib-muted);
+  font-weight: 700;
+}
+
+.combat-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.combat-inline-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--lib-muted);
+}
+
+.combat-roster-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+

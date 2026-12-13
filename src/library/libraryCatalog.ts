@@ -10,6 +10,7 @@ import {
 export type LibraryTabId = 'npcs' | 'objetos' | 'rua' | 'fachadas' | 'ambientes';
 export type LibraryPageId =
   | 'npc-playground'
+  | 'npc-combate'
   | 'npc-catalogo'
   | 'obj-radios'
   | 'obj-eletronicos'
@@ -805,6 +806,14 @@ export const LIBRARY_PAGE_SECTIONS: LibraryPageSection[] = [
         title: 'Simulador Jogável de NPCs',
         description: 'Controle qualquer NPC ao vivo: andar, correr, cansar, sentar, entrar no balcão e lutar na Arena.',
         count: LIBRARY_CHARACTERS.length,
+      },
+      {
+        id: 'npc-combate',
+        hash: '/combate/arena-armas',
+        label: 'Lab de Combate (Boxe & Armas)',
+        title: 'Laboratório de Combate & Tiro',
+        description: 'Boxe detalhado na Arena (luvas, jab/cruzado/uppercut, bloqueio e críticos) + combate com armas de fogo em corredor subterrâneo.',
+        count: 3,
       },
       {
         id: 'npc-catalogo',

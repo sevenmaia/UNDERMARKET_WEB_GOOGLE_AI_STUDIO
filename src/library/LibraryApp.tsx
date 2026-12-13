@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Building2,
   Cpu,
+  Crosshair,
   Gamepad2,
   Gem,
   Home,
@@ -17,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { AssetGalleryTab } from './AssetGalleryTab';
+import { CombatLabPage } from './CombatLabPage';
 import {
   LIBRARY_CHARACTERS,
   LIBRARY_PAGE_SECTIONS,
@@ -28,6 +30,7 @@ import { NpcShowcaseTab } from './NpcShowcaseTab';
 
 const PAGE_ICONS: Record<LibraryPageId, React.ReactNode> = {
   'npc-playground': <Gamepad2 size={15} />,
+  'npc-combate': <Crosshair size={15} />,
   'npc-catalogo': <Users size={15} />,
   'obj-radios': <Radio size={15} />,
   'obj-eletronicos': <Cpu size={15} />,
@@ -148,6 +151,7 @@ export const LibraryApp: React.FC = () => {
 
         <main className="lib-main-area">
           {currentPage.id === 'npc-playground' && <NpcPlaygroundPage />}
+          {currentPage.id === 'npc-combate' && <CombatLabPage />}
           {currentPage.id === 'npc-catalogo' && <NpcShowcaseTab />}
           {currentPage.items && (
             <AssetGalleryTab
