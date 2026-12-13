@@ -22,6 +22,7 @@ import {
   startRadioMusic,
   stopRadioMusic,
 } from '../engine/sfx';
+import { deriveProfileFromPlayerAppearance, drawUnifiedCharacter } from '../engine/unifiedCharacter';
 
 export interface PlayerHomeSceneProps {
   money: number;
@@ -631,35 +632,16 @@ export const PlayerHomeScene: React.FC<PlayerHomeSceneProps> = ({
       pRect(316, 170, 3, 3, '#f59e0b');
       pRect(354, 176, 3, 3, '#f59e0b');
 
-      // 9. PLAYER SPRITE (Davi Carvalho in his home clothes)
-      // Standing thoughtfully near the center table/window
-      const px = 642;
-      const py = 250;
-
-      // Legs / work trousers (olive military green)
-      pBox(px + 4, py + 70, 12, 60, '#3d4d38', '#141013');
-      pBox(px + 18, py + 70, 12, 60, '#354231', '#141013');
-      // Boots
-      pBox(px + 2, py + 124, 16, 10, '#1a1614', '#141013');
-      pBox(px + 18, py + 124, 16, 10, '#141210', '#141013');
-
-      // Torso: Davi's iconic warm yellow tunic/vest over grey knit shirt
-      pBox(px + 4, py + 26, 26, 48, '#2d333f', '#141013');
-      pBox(px + 2, py + 30, 8, 40, '#d97a1e', '#141013', '#f29544');
-      pBox(px + 24, py + 30, 8, 40, '#c76e19', '#141013', '#d97a1e');
-
-      // Arms (left resting on hip, right hanging relaxed)
-      pBox(px - 2, py + 32, 6, 34, '#2d333f', '#141013');
-      pBox(px + 30, py + 32, 6, 34, '#2d333f', '#141013');
-
-      // Head & Spiky brown hair
-      pBox(px + 8, py + 4, 18, 20, '#d69e6b', '#141013'); // face
-      pBox(px + 4, py - 6, 26, 14, '#4a2b16', '#141013'); // spiky hair
-      pBox(px + 2, py - 2, 8, 12, '#3b2211', '#141013');
-      pBox(px + 24, py - 2, 8, 10, '#3b2211', '#141013');
-      // Eyes (looking towards window/radio)
-      pRect(px + 12, py + 10, 3, 3, '#141013');
-      pRect(px + 20, py + 10, 3, 3, '#141013');
+      // 9. PLAYER SPRITE (Canonical 24x44 Davi Carvalho matching D03 / Box 07)
+      drawUnifiedCharacter(ctx, deriveProfileFromPlayerAppearance(), {
+        x: 658,
+        footY: 384,
+        scale: 3.1,
+        pose: 'front_idle',
+        facing: -1,
+        frameIndex: Math.floor(tick / 35) % 2,
+        shadow: true,
+      });
 
       // 10. LIGHT VIGNETTE OVERLAY
       const vigGrad = ctx.createRadialGradient(w / 2, h / 2, 220, w / 2, h / 2, 580);

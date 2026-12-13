@@ -14,6 +14,11 @@ import {
   Trophy,
 } from 'lucide-react';
 import { playCoinChime, playDoorEnter } from '../engine/sfx';
+import {
+  drawUnifiedCharacter,
+  type CharacterPose,
+  type UnifiedCharacterProfile,
+} from '../engine/unifiedCharacter';
 import { PixelDialoguePortrait } from '../components/PixelSprites';
 
 export interface BoxingArenaSceneProps {
@@ -1355,78 +1360,51 @@ export const BoxingArenaScene: React.FC<BoxingArenaSceneProps> = ({
     }
     const drawStandingSpectator = (st: StandingNpc, bob: number, cheering: boolean) => {
       const side = st.x < 540 ? 1 : -1;
-      const x = st.x;
-      const fy = st.footY;
-      const sc = st.h / 80;
-      const legH = 34 * sc;
-      const hipY = fy - legH;
-      const shY = hipY - 28 * sc + bob;
-      const headY = shY - 9 * sc;
-      const rim = Math.abs(x - 540) < 340 ? '#b8762c' : '#7a4d22';
-
-      // Grounded contact shadow on the arena floor
-      pEllipse(x, fy, 13 * sc, 3 * sc, 'rgba(6, 4, 10, 0.55)');
-
-      // Trousers & boots planted on footY
-      limbs([
-        [x - 4 * sc, hipY, x - 5 * sc, fy - 4 * sc, 6 * sc, st.pants],
-        [x + 4 * sc, hipY, x + 5 * sc, fy - 4 * sc, 6 * sc, st.pants],
-      ]);
-      pRect(ctx, x - 8 * sc, fy - 4 * sc, 7 * sc, 4 * sc, '#0e0b14');
-      pRect(ctx, x + 2 * sc, fy - 4 * sc, 7 * sc, 4 * sc, '#0e0b14');
-
-      // Slender layered coat/jacket (Viselner silhouette) + subtle top rim
-      pTrap(x, 22 * sc, shY - P, x, 24 * sc, hipY + 4 * sc, OUT);
-      pRect(ctx, x - 9 * sc, shY - P, 18 * sc, P, rim);
-      pTrap(x, 18 * sc, shY, x, 20 * sc, hipY + 3 * sc, st.coat);
-      // Darker back/side fold
-      pTrap(x - 5 * sc * side, 6 * sc, shY + 2 * sc, x - 6 * sc * side, 7 * sc, hipY + 2 * sc, 'rgba(0,0,0,0.28)');
-      if (st.trim) {
-        pStepLine(ctx, x - 7 * sc, shY + 5 * sc, x + 7 * sc, hipY - 4 * sc, 2, st.trim);
-      }
-
-      // Arms (resting on bar, raised in cheer, or relaxed at sides)
-      if (st.pose === 'bar') {
-        limbs([[x - 7 * sc, shY + 4 * sc, x - 16 * sc, shY + 12 * sc, 5 * sc, st.coat]]);
-        pRect(ctx, x - 18 * sc, shY + 10 * sc, 4 * sc, 4 * sc, st.skin);
-      } else if (st.pose === 'cheer' && cheering) {
-        limbs([[x + 8 * sc * side, shY + 4 * sc, x + 13 * sc * side, shY - 14 * sc, 5 * sc, st.coat]]);
-        pEllipse(x + 13 * sc * side, shY - 16 * sc, 3 * sc, 3 * sc, st.skin);
-      } else {
-        pRect(ctx, x - 11 * sc, shY + 3 * sc, 4 * sc, 20 * sc, st.coat);
-        pRect(ctx, x + 7 * sc, shY + 3 * sc, 4 * sc, 20 * sc, st.coat);
-      }
-
-      // Neck & head with thin top rim
-      pRect(ctx, x - 3 * sc, shY - 4 * sc, 6 * sc, 5 * sc, st.skin);
-      pEllipse(x, headY - P, 6.5 * sc, 7 * sc, rim);
-      pEllipse(x, headY, 6.5 * sc, 7 * sc, OUT);
-      pEllipse(x, headY, 5.5 * sc, 6 * sc, st.skin);
-      if (st.head === 'hood') {
-        pEllipse(x, headY, 8 * sc, 8 * sc, st.coat);
-        pRect(ctx, x - 6 * sc, headY - 8 * sc, 12 * sc, P, rim);
-      } else if (st.head === 'cap') {
-        pEllipse(x, headY - 2 * sc, 6.5 * sc, 5 * sc, st.hair);
-        pRect(ctx, side > 0 ? x + 2 * sc : x - 10 * sc, headY - 3 * sc, 8 * sc, 2.5 * sc, st.hair);
-      } else if (st.head === 'beanie') {
-        pEllipse(x, headY - 2 * sc, 6.5 * sc, 6 * sc, st.hair);
-        pRect(ctx, x - 7 * sc, headY - 1 * sc, 14 * sc, 2.5 * sc, st.hair);
-      } else if (st.head === 'bun') {
-        pEllipse(x, headY - 2 * sc, 6 * sc, 5.5 * sc, st.hair);
-        pEllipse(x - 4 * sc * side, headY - 7 * sc, 3.5 * sc, 3.5 * sc, st.hair);
-      } else {
-        pEllipse(x, headY - 2 * sc, 6 * sc, 5.5 * sc, st.hair);
-      }
+      const sc = st.h / 44;
+      const hatStyle =
+        st.head === 'hood'
+          ? 'hood'
+          : st.head === 'cap'
+            ? 'cap'
+            : st.head === 'beanie'
+              ? 'beanie'
+              : 'none';
+      const pose: CharacterPose = st.pose === 'bar' ? 'side_idle' : 'front_idle';
+      drawUnifiedCharacter(
+        ctx,
+        {
+          id: `arena_spec_${st.x}_${st.coat}_${st.head}`,
+          skinColor: st.skin,
+          coatColor: st.coat,
+          pantsColor: st.pants,
+          hairColor: st.hair,
+          hairStyle: st.head === 'bun' ? 'bun' : 'short',
+          hatStyle,
+          hatColor: st.head === 'hood' ? st.coat : st.hair,
+          accentColor: st.trim || '#E29A3C',
+        },
+        {
+          x: st.x,
+          footY: st.footY,
+          scale: sc,
+          pose,
+          facing: side,
+          frameIndex: cheering ? Math.floor(time * 8 + st.x) % 2 : 0,
+          shadow: true,
+          bobY: bob,
+        }
+      );
       if (st.smoke) {
-        const cx = x + 6 * sc * side;
-        pRect(ctx, cx, headY + 2 * sc, 5 * sc, P, '#cbd5e1');
-        pRect(ctx, cx + (side > 0 ? 4 * sc : 0), headY + 2 * sc, P, P, Math.sin(time * 6 + x) > 0 ? '#f97316' : '#fbbf24');
-        if (Math.random() < 0.14) spawnSmoke(cx + 3 * sc * side, headY);
+        const headY = st.footY - st.h + 12 + bob;
+        const cx = st.x + 8 * side;
+        pRect(ctx, cx, headY, 8, P, '#cbd5e1');
+        pRect(ctx, cx + (side > 0 ? 7 : 0), headY, P, P, Math.sin(time * 6 + st.x) > 0 ? '#f97316' : '#fbbf24');
+        if (Math.random() < 0.14) spawnSmoke(cx + 5 * side, headY - 2);
       }
     };
 
     // ---------------------------------------------------------------------
-    // SLENDER BOXERS (Viselner proportions, real guard, torso lean, shadow)
+    // CANONICAL 24x44 BOXERS (Row 3 combat poses synced with punch/hit physics)
     // ---------------------------------------------------------------------
     interface BoxerLook {
       skin: string;
@@ -1453,177 +1431,73 @@ export const BoxingArenaScene: React.FC<BoxingArenaSceneProps> = ({
     ): { headX: number; headY: number } => {
       const fc = facing;
       const footY = 314;
-      const glove = (g: { x: number; y: number }, base: string) => {
-        pEllipse(g.x, g.y, 7, 6.5, OUT);
-        pEllipse(g.x, g.y, 5.5, 5, base);
-        pRect(ctx, g.x - 3, g.y - 3, 2, 2, look.gloveHi);
-        pRect(ctx, g.x - 4 * fc - 1, g.y + 2, 3, 3, '#e2e8f0');
-      };
-
-      if (action === 'ko') {
-        pEllipse(hx0, footY, 44, 5, 'rgba(8, 6, 12, 0.55)');
-        const by = footY - 7;
-        limbs([
-          [hx0 + 4 * fc, by, hx0 + 38 * fc, by + 2, 7, look.skinSh],
-          [hx0 + 4 * fc, by - 4, hx0 + 36 * fc, by - 6, 7, look.skin],
-          [hx0 - 26 * fc, by - 2, hx0 + 2 * fc, by - 2, 14, look.top ?? look.skin],
-          [hx0 - 2 * fc, by - 2, hx0 + 10 * fc, by - 2, 14, look.trunks],
-        ]);
-        pEllipse(hx0 - 34 * fc, by - 3, 8, 7, OUT);
-        pEllipse(hx0 - 34 * fc, by - 3, 6.5, 5.5, look.skin);
-        glove({ x: hx0 - 20 * fc, y: by - 12 }, look.glove);
-        glove({ x: hx0 - 4 * fc, y: by + 2 }, look.gloveSh);
-        return { headX: hx0 - 34 * fc, headY: by - 3 };
-      }
-
       const punching = action === 'jab' || action === 'hook';
       const gap0 = Math.abs(opponentFaceX - (hx0 + 3 * fc));
       const lunge = punching ? Math.max(0, Math.min(22, gap0 - 58)) * fc : 0;
       const hx = hx0 + lunge;
-      const crouch = action === 'block' ? 4 : action === 'hook' ? 2 : 0;
-      const hipY = footY - 50 + crouch - bounce;
-      const lean =
-        (action === 'jab' ? 6 : action === 'hook' ? 8 : action === 'hit' ? -7 : action === 'block' ? -2 : 0) * fc;
-      const shY = hipY - 36 + breath;
-      const tx = hx + lean;
-      const headX = tx + 3 * fc + (action === 'hit' ? -4 * fc : 0);
-      const headY = shY - 11 + (action === 'hit' ? -2 : 0);
+      const poseMap: Record<BoxerAction, CharacterPose> = {
+        idle: 'combat_guard',
+        jab: 'combat_jab',
+        hook: 'combat_hook',
+        block: 'combat_block',
+        hit: 'combat_hit',
+        ko: 'combat_ko',
+      };
+      const boxerProfile: UnifiedCharacterProfile = {
+        id: `boxer_${look.trunks}_${look.top ?? 'bare'}_${look.hair}_${look.glove}`,
+        skinColor: look.skin,
+        coatColor: look.top ?? look.trunks,
+        topColor: look.top,
+        trunksColor: look.trunks,
+        gloveColor: look.glove,
+        accentColor: look.topHi || look.trunksHi,
+        hairColor: look.hairCol,
+        hairStyle: look.hair === 'spiky' ? 'quiff' : look.hair === 'ponytail' ? 'bun' : 'short',
+      };
 
-      const rearSh = { x: tx - 7 * fc, y: shY + 4 };
-      const frontSh = { x: tx + 8 * fc, y: shY + 4 };
-      let rearG = { x: headX + 7 * fc, y: headY + 9 };
-      let frontG = { x: headX + 16 * fc, y: headY + 5 };
-      let frontElbowY = shY + 16;
-      const reachMax = Math.abs(opponentFaceX - headX);
-      if (action === 'jab') {
-        frontG = { x: headX + Math.max(16, Math.min(46, reachMax - 6)) * fc, y: headY + 1 };
-        frontElbowY = shY + 6;
-      } else if (action === 'hook') {
-        frontG = { x: headX + Math.max(16, Math.min(42, reachMax - 4)) * fc, y: headY - 2 };
-        frontElbowY = shY - 2;
-      } else if (action === 'block') {
-        rearG = { x: headX + 7 * fc, y: headY + 1 };
-        frontG = { x: headX + 10 * fc, y: headY + 8 };
-        frontElbowY = shY + 14;
-      } else if (action === 'hit') {
-        rearG = { x: headX + 5 * fc, y: headY + 15 };
-        frontG = { x: headX + 13 * fc, y: headY + 14 };
-      }
-      const elbow = (sh: { x: number; y: number }, g: { x: number; y: number }, ey: number) => ({
-        x: (sh.x + g.x) / 2 - 2 * fc,
-        y: Math.max(ey, (sh.y + g.y) / 2),
+      drawUnifiedCharacter(ctx, boxerProfile, {
+        x: hx,
+        footY,
+        scale: 2.48,
+        pose: poseMap[action],
+        facing,
+        frameIndex: breath > 0 ? 1 : 0,
+        shadow: true,
+        bobY: action === 'ko' ? 0 : -bounce,
       });
-      const rearE = elbow(rearSh, rearG, shY + 16);
-      const frontE = elbow(frontSh, frontG, frontElbowY);
 
-      // Realistic contact shadow + secondary shadow cast by the neighbouring lamp
-      pEllipse(hx, footY + 1, 26, 4, 'rgba(8, 6, 12, 0.55)');
-      pEllipse(hx + 16, footY + 2, 30, 4, 'rgba(8, 6, 12, 0.22)');
-
-      // Rear arm + glove (behind torso)
-      limbs([
-        [rearSh.x, rearSh.y, rearE.x, rearE.y, 6, look.skinSh],
-        [rearE.x, rearE.y, rearG.x, rearG.y, 5, look.skinSh],
-      ]);
-      glove(rearG, look.gloveSh);
-
-      // Legs in boxing stance (bent knees)
-      const kneeY = hipY + 26;
-      limbs([
-        [hx - 5 * fc, hipY + 6, hx - 12 * fc, kneeY, 8, look.skinSh],
-        [hx - 12 * fc, kneeY, hx - 20 * fc, footY - 7, 6, look.skinSh],
-        [hx + 5 * fc, hipY + 6, hx + 13 * fc, kneeY - 2, 8, look.skin],
-        [hx + 13 * fc, kneeY - 2, hx + 17 * fc, footY - 7, 6, look.skin],
-      ]);
-      pBox(ctx, hx - 20 * fc - 6, footY - 10, 13, 9, '#1c1924', OUT, '#e2e8f0');
-      pBox(ctx, hx + 17 * fc - 6, footY - 10, 13, 9, '#1c1924', OUT, '#e2e8f0');
-
-      // Trunks
-      pTrap(hx, 23, hipY - 6, hx, 26, hipY + 14, OUT);
-      pTrap(hx, 19, hipY - 4, hx, 22, hipY + 12, look.trunks);
-      pRect(ctx, hx - 9, hipY - 4, 18, 3, look.trunksHi);
-      pRect(ctx, hx + 6 * fc - 1, hipY, 3, 10, look.trunksHi);
-
-      // V-shaped torso leaning with each punch
-      pTrap(tx, 28, shY - 2, hx, 21, hipY - 3, OUT);
-      pTrap(tx, 24, shY, hx, 17, hipY - 4, look.skin);
-      pTrap(tx - 7 * fc, 6, shY + 2, hx - 5 * fc, 4, hipY - 5, look.skinSh);
-      if (look.top) {
-        const endY = look.topLen ? shY + look.topLen : hipY - 5;
-        const tt = (endY - shY) / Math.max(1, hipY - 4 - shY);
-        pTrap(tx, 22, shY + 2, tx + (hx - tx) * tt, 22 - 6 * tt, endY, look.top);
-        pEllipse(tx + 2 * fc, shY + 2, 5, 3, look.skin);
-        if (look.topHi) pRect(ctx, tx + 3 * fc - 2, shY + 10, 6, 5, look.topHi);
-      } else {
-        pRect(ctx, tx + 2 * fc, shY + 10, 2, 14, look.skinSh);
+      if (action === 'ko') {
+        return { headX: hx0 - 20 * fc, headY: footY - 8 };
       }
-      pRect(ctx, tx - 9, shY, 18, 2, 'rgba(254, 243, 199, 0.55)'); // shoulder rim light
-
-      // Neck + head
-      pRect(ctx, headX - 3, shY - 6, 7, 7, look.skinSh);
-      pEllipse(headX, headY, 8, 9, OUT);
-      pEllipse(headX, headY, 6.5, 7.5, look.skin);
-      pRect(ctx, headX - 6 * fc - (fc > 0 ? 0 : 2), headY - 2, 3, 8, look.skinSh);
-      if (look.hair === 'buzz') {
-        pTrap(headX - fc, 12, headY - 8, headX - 2 * fc, 14, headY - 3, look.hairCol);
-      } else if (look.hair === 'spiky') {
-        pTrap(headX - fc, 14, headY - 9, headX - 2 * fc, 16, headY - 2, look.hairCol);
-        pRect(ctx, headX - 7, headY - 13, 3, 5, look.hairCol);
-        pRect(ctx, headX - 2, headY - 14, 3, 5, look.hairCol);
-        pRect(ctx, headX + 3, headY - 12, 3, 4, look.hairCol);
-        pRect(ctx, headX - 9 * fc, headY - 6, 4, 6, look.hairCol);
-      } else {
-        pTrap(headX - fc, 13, headY - 9, headX - 2 * fc, 15, headY - 3, look.hairCol);
-        const sway = snap(Math.sin(time * 9) * 2);
-        pEllipse(headX - 9 * fc, headY - 3 + sway, 3, 6, look.hairCol);
-        pRect(ctx, headX - 7 * fc - 1, headY - 6, 3, 2, '#b91c1c');
-      }
-      pRect(ctx, headX + 3 * fc - 1, headY - 1, 2, 2, OUT); // minimal 2px eye
-      pRect(ctx, headX - 4, headY - 9, 8, 2, 'rgba(254, 243, 199, 0.35)'); // hair rim
-
-      // Front arm + glove
-      limbs([
-        [frontSh.x, frontSh.y, frontE.x, frontE.y, 6, look.skin],
-        [frontE.x, frontE.y, frontG.x, frontG.y, 5, look.skin],
-      ]);
-      glove(frontG, look.glove);
+      const headX = hx + (action === 'hit' ? -5 : 4) * fc;
+      const headY = footY - 94 - bounce;
       return { headX, headY };
     };
 
     const drawReferee = (rx: number, t: number) => {
-      const footY = 298;
-      const hipY = 256;
-      const shY = 222 + snap(Math.sin(t * 4) * 1);
-      pEllipse(rx, footY + 1, 18, 3, 'rgba(8, 6, 12, 0.45)');
-      const handX = rx - 24;
-      const handY = 230 + snap(Math.sin(t * 1.7) * 8);
-      limbs([
-        [rx - 4, hipY, rx - 12, footY - 6, 7, '#1e222d'],
-        [rx + 4, hipY, rx + 12, footY - 6, 7, '#272c3a'],
-        [rx + 8, shY + 4, rx + 14, shY + 20, 5, '#7d8796'],
-        [rx + 14, shY + 20, rx + 8, hipY - 2, 5, '#b98762'],
-      ]);
-      pBox(ctx, rx - 19, footY - 8, 12, 7, '#141013', OUT, '#334155');
-      pBox(ctx, rx + 7, footY - 8, 12, 7, '#141013', OUT, '#334155');
-      pTrap(rx, 26, shY - 2, rx, 21, hipY + 2, OUT);
-      pTrap(rx, 22, shY, rx, 17, hipY, '#9aa4b2');
-      pTrap(rx + 6, 6, shY + 2, rx + 5, 5, hipY, '#6b7584');
-      pRect(ctx, rx - 9, hipY - 3, 18, 3, OUT);
-      pRect(ctx, rx - 3, shY + 1, 6, 3, OUT);
-      pRect(ctx, rx - 1, shY + 6, 2, 16, '#6b7584');
-      limbs([
-        [rx - 8, shY + 4, rx - 16, shY + 12, 5, '#9aa4b2'],
-        [rx - 16, shY + 12, handX, handY, 5, '#d9a57b'],
-      ]);
-      pEllipse(handX, handY, 3, 3, '#d9a57b');
-      pRect(ctx, rx - 3, shY - 6, 6, 7, '#b98762');
-      pEllipse(rx, shY - 13, 8, 9, OUT);
-      pEllipse(rx, shY - 13, 6.5, 7.5, '#d9a57b');
-      pTrap(rx, 13, shY - 22, rx, 14, shY - 17, '#271c19');
-      pRect(ctx, rx - 4, shY - 9, 7, 2, '#271c19');
-      pRect(ctx, rx - 4, shY - 14, 2, 2, OUT);
-      pRect(ctx, rx + 2, shY - 14, 2, 2, OUT);
-      pRect(ctx, rx - 9, shY, 18, 2, 'rgba(254, 243, 199, 0.4)');
+      drawUnifiedCharacter(
+        ctx,
+        {
+          id: 'arena_referee',
+          skinColor: '#D9A57B',
+          coatColor: '#9AA4B2',
+          pantsColor: '#1E222D',
+          hairColor: '#271C19',
+          hairStyle: 'short',
+          beard: 'mustache',
+          accentColor: '#141013',
+        },
+        {
+          x: rx,
+          footY: 298,
+          scale: 2.25,
+          pose: 'front_idle',
+          facing: 1,
+          frameIndex: Math.floor(t * 2) % 2,
+          shadow: true,
+          bobY: snap(Math.sin(t * 4) * 1),
+        }
+      );
     };
 
     const render = () => {

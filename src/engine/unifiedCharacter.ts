@@ -7,6 +7,13 @@ export type CharacterPose =
   | 'side_walk'
   | 'side_run'
   | 'side_tired'
+  | 'seated_front'
+  | 'combat_guard'
+  | 'combat_jab'
+  | 'combat_hook'
+  | 'combat_block'
+  | 'combat_hit'
+  | 'combat_ko'
   | 'silhouette_front'
   | 'silhouette_side';
 
@@ -29,12 +36,16 @@ export interface UnifiedCharacterProfile {
   hatColor?: string;
   goggles?: boolean;
   glasses?: boolean;
+  headphones?: boolean;
   respirator?: boolean;
   beard?: BeardVariant;
   apronColor?: string;
   scarfColor?: string;
   hasSatchel?: boolean;
   hasBackpack?: boolean;
+  gloveColor?: string;
+  trunksColor?: string;
+  topColor?: string | null;
   silhouetteOnly?: boolean;
   silhouetteColor?: string;
 }
@@ -48,6 +59,13 @@ export interface UnifiedSpriteSheet {
   sideWalk: HTMLCanvasElement[];
   sideRun: HTMLCanvasElement[];
   sideTired: HTMLCanvasElement[];
+  seatedFront: HTMLCanvasElement[];
+  combatGuard: HTMLCanvasElement[];
+  combatJab: HTMLCanvasElement[];
+  combatHook: HTMLCanvasElement[];
+  combatBlock: HTMLCanvasElement[];
+  combatHit: HTMLCanvasElement[];
+  combatKo: HTMLCanvasElement[];
   silhouetteFront: HTMLCanvasElement[];
   silhouetteSide: HTMLCanvasElement[];
   // Compatibility aliases matching playerSprite.js consumers (engine.js, District04Scene)
@@ -141,6 +159,8 @@ function normalizeProfile(raw: UnifiedCharacterProfile) {
   const hair = raw.hairColor || DEFAULT_HAIR;
   const boot = raw.bootColor || DEFAULT_BOOT;
   const accent = raw.accentColor || DEFAULT_ACCENT;
+  const glove = raw.gloveColor || skin;
+  const trunks = raw.trunksColor || '';
   return {
     ...raw,
     skin,
@@ -160,6 +180,12 @@ function normalizeProfile(raw: UnifiedCharacterProfile) {
     boot,
     bootTrim: shiftHex(boot, 36) === boot ? DEFAULT_BOOT_TRIM : DEFAULT_BOOT_TRIM,
     accent,
+    glove,
+    gloveLight: shiftHex(glove, 22),
+    gloveShadow: shiftHex(glove, -26),
+    trunks,
+    trunksLight: trunks ? shiftHex(trunks, 22) : '',
+    hasGloves: Boolean(raw.gloveColor),
     hatStyle: raw.hatStyle || 'none',
     hatColor: raw.hatColor || shiftHex(coat, -14),
     hairStyle: raw.hairStyle || 'short',
@@ -263,6 +289,15 @@ function drawHeadFront(ctx: CanvasRenderingContext2D, p: ResolvedProfile, yOff: 
     px(ctx, 13, 2 + yOff, 2, 2, '#57C8C5');
     px(ctx, 9, 2 + yOff, 1, 1, '#C6FAF8');
     px(ctx, 13, 2 + yOff, 1, 1, '#C6FAF8');
+  }
+
+  // Over-ear studio headphones (Train commuter style)
+  if (p.headphones) {
+    px(ctx, 7, 1 + yOff, 10, 1, '#E2E8F0');
+    px(ctx, 5, 6 + yOff, 2, 5, OUTLINE);
+    px(ctx, 17, 6 + yOff, 2, 5, OUTLINE);
+    px(ctx, 5, 7 + yOff, 2, 3, '#F8FAFC');
+    px(ctx, 17, 7 + yOff, 2, 3, '#CBD5E1');
   }
 
   // Reading glasses / respirator / beard / mouth
@@ -410,6 +445,77 @@ function drawBackFrame(ctx: CanvasRenderingContext2D, p: ResolvedProfile) {
   px(ctx, 13, 40, 3, 2, p.boot);
 }
 
+function drawSideHead(
+  ctx: CanvasRenderingContext2D,
+  p: ResolvedProfile,
+  hx: number,
+  yOff: number,
+  opts: { tired?: boolean; closedEyes?: boolean; intenseBrow?: boolean; hitSparks?: boolean } = {}
+) {
+  px(ctx, 7 + hx, 2 + yOff, 9, 12, OUTLINE);
+  px(ctx, 15 + hx, 7 + yOff, 2, 3, OUTLINE);
+  px(ctx, 8 + hx, 4 + yOff, 7, 8, p.skin);
+  px(ctx, 15 + hx, 8 + yOff, 1, 2, p.skin);
+  px(ctx, 8 + hx, 11 + yOff, 7, 1, p.skinShadow);
+  px(ctx, 9 + hx, 7 + yOff, 2, 2, p.skinShadow);
+
+  px(ctx, 13 + hx, 6 + yOff, 2, 1, opts.intenseBrow ? OUTLINE : p.hairShadow);
+  if (opts.closedEyes) {
+    px(ctx, 12 + hx, 8 + yOff, 3, 1, OUTLINE);
+  } else {
+    px(ctx, 13 + hx, 7 + yOff, 2, 2, OUTLINE);
+    px(ctx, 13 + hx, 7 + yOff, 1, 1, '#F1ECE1');
+  }
+
+  if (p.hatStyle === 'baker') {
+    px(ctx, 7 + hx, 0 + yOff, 9, 5, OUTLINE);
+    px(ctx, 8 + hx, 1 + yOff, 7, 3, '#F1F5F9');
+  } else if (p.hatStyle === 'guard' || p.hatStyle === 'operator' || p.hatStyle === 'cap') {
+    px(ctx, 7 + hx, 1 + yOff, 9, 4, OUTLINE);
+    px(ctx, 8 + hx, 2 + yOff, 7, 2, p.hatColor);
+    px(ctx, 12 + hx, 4 + yOff, 6, 1, OUTLINE);
+  } else if (p.hatStyle === 'hood') {
+    px(ctx, 6 + hx, 1 + yOff, 10, 11, OUTLINE);
+    px(ctx, 7 + hx, 2 + yOff, 8, 2, p.hatColor);
+    px(ctx, 7 + hx, 4 + yOff, 4, 8, p.hatColor);
+    px(ctx, 11 + hx, 4 + yOff, 4, 8, p.skin);
+    px(ctx, 13 + hx, 7 + yOff, 2, 2, OUTLINE);
+    px(ctx, 13 + hx, 7 + yOff, 1, 1, '#F1ECE1');
+  } else if (p.hatStyle === 'bandana') {
+    px(ctx, 7 + hx, 2 + yOff, 9, 3, OUTLINE);
+    px(ctx, 8 + hx, 2 + yOff, 7, 2, '#B91C1C');
+  } else if (p.hairStyle !== 'bald') {
+    px(ctx, 7 + hx, 1 + yOff, 9, 4, OUTLINE);
+    px(ctx, 8 + hx, 2 + yOff, 7, 2, p.hair);
+    px(ctx, 8 + hx, 4 + yOff, 3, 6, p.hair);
+    if (p.hairStyle === 'bun') {
+      px(ctx, 5 + hx, 3 + yOff, 3, 3, p.hair);
+    } else if (p.hairStyle === 'quiff') {
+      px(ctx, 9 + hx, 1 + yOff, 5, 1, p.hairLight);
+    }
+  }
+
+  if (p.goggles) {
+    px(ctx, 11 + hx, 2 + yOff, 5, 2, '#1E2430');
+    px(ctx, 12 + hx, 2 + yOff, 3, 2, '#57C8C5');
+    px(ctx, 13 + hx, 2 + yOff, 1, 1, '#C6FAF8');
+  }
+  if (p.respirator) {
+    px(ctx, 12 + hx, 9 + yOff, 4, 3, '#475569');
+    px(ctx, 13 + hx, 10 + yOff, 2, 1, p.accent);
+  } else if (p.beard === 'beard') {
+    px(ctx, 11 + hx, 10 + yOff, 4, 2, p.hairShadow);
+  }
+  if (opts.tired) {
+    px(ctx, 10 + hx, 5 + yOff, 1, 2, '#38BDF8');
+  }
+  if (opts.hitSparks) {
+    px(ctx, 18 + hx, 3 + yOff, 2, 1, '#E2E8F0');
+    px(ctx, 19 + hx, 5 + yOff, 3, 1, '#FEF3C7');
+    px(ctx, 18 + hx, 7 + yOff, 2, 1, '#E2E8F0');
+  }
+}
+
 function drawSidePoseFrame(
   ctx: CanvasRenderingContext2D,
   p: ResolvedProfile,
@@ -511,59 +617,188 @@ function drawSidePoseFrame(
   }
 
   // 6. Side head (square profile facing RIGHT)
-  px(ctx, 7 + hx, 2 + yOff, 9, 12, OUTLINE);
-  px(ctx, 15 + hx, 7 + yOff, 2, 3, OUTLINE); // nose ridge
-  px(ctx, 8 + hx, 4 + yOff, 7, 8, p.skin);
-  px(ctx, 15 + hx, 8 + yOff, 1, 2, p.skin); // nose tip
-  px(ctx, 8 + hx, 11 + yOff, 7, 1, p.skinShadow);
-  px(ctx, 9 + hx, 7 + yOff, 2, 2, p.skinShadow); // ear
+  drawSideHead(ctx, p, hx, yOff, { tired: opts.tired });
+}
 
-  // Eye on facing edge
-  px(ctx, 13 + hx, 6 + yOff, 2, 1, p.hairShadow);
-  px(ctx, 13 + hx, 7 + yOff, 2, 2, OUTLINE);
-  px(ctx, 13 + hx, 7 + yOff, 1, 1, '#F1ECE1');
+function drawSeatedFrontFrame(ctx: CanvasRenderingContext2D, p: ResolvedProfile, breathOff: number) {
+  const yOff = 4 + breathOff;
+  drawHeadFront(ctx, p, yOff);
 
-  // Hair / Hat side
-  if (p.hatStyle === 'baker') {
-    px(ctx, 7 + hx, 0 + yOff, 9, 5, OUTLINE);
-    px(ctx, 8 + hx, 1 + yOff, 7, 3, '#F1F5F9');
-  } else if (p.hatStyle === 'guard' || p.hatStyle === 'operator' || p.hatStyle === 'cap') {
-    px(ctx, 7 + hx, 1 + yOff, 9, 4, OUTLINE);
-    px(ctx, 8 + hx, 2 + yOff, 7, 2, p.hatColor);
-    px(ctx, 12 + hx, 4 + yOff, 6, 1, OUTLINE); // visor brim forward
-  } else if (p.hatStyle === 'hood') {
-    px(ctx, 6 + hx, 1 + yOff, 10, 11, OUTLINE);
-    px(ctx, 7 + hx, 2 + yOff, 8, 2, p.hatColor);
-    px(ctx, 7 + hx, 4 + yOff, 4, 8, p.hatColor);
-    px(ctx, 11 + hx, 4 + yOff, 4, 8, p.skin);
-    px(ctx, 13 + hx, 7 + yOff, 2, 2, OUTLINE);
-    px(ctx, 13 + hx, 7 + yOff, 1, 1, '#F1ECE1');
-  } else if (p.hatStyle === 'bandana') {
-    px(ctx, 7 + hx, 2 + yOff, 9, 3, OUTLINE);
-    px(ctx, 8 + hx, 2 + yOff, 7, 2, '#B91C1C');
-  } else if (p.hairStyle !== 'bald') {
-    px(ctx, 7 + hx, 1 + yOff, 9, 4, OUTLINE);
-    px(ctx, 8 + hx, 2 + yOff, 7, 2, p.hair);
-    px(ctx, 8 + hx, 4 + yOff, 3, 6, p.hair);
-    if (p.hairStyle === 'bun') {
-      px(ctx, 5 + hx, 3 + yOff, 3, 3, p.hair);
+  // Compact seated torso with same jacket, riveted shoulder pads & trims
+  px(ctx, 4, 14 + yOff, 16, 12, OUTLINE);
+  px(ctx, 5, 14 + yOff, 14, 11, p.coat);
+  px(ctx, 11, 14 + yOff, 2, 10, p.coatShadow);
+  if (p.scarfColor) {
+    px(ctx, 8, 13 + yOff, 8, 3, OUTLINE);
+    px(ctx, 9, 14 + yOff, 6, 2, p.scarfColor);
+  } else {
+    px(ctx, 8, 13 + yOff, 8, 2, OUTLINE);
+    px(ctx, 9, 14 + yOff, 6, 1, p.shirtColor || '#8E6446');
+  }
+  drawShoulderRivetsFront(ctx, p, yOff);
+  px(ctx, 8, 17 + yOff, 2, 2, p.accent);
+  px(ctx, 9, 16 + yOff, 1, 3, p.accent);
+  px(ctx, 13, 18 + yOff, 3, 1, p.accent);
+  if (p.apronColor) {
+    px(ctx, 8, 20 + yOff, 8, 5, p.apronColor);
+  }
+  px(ctx, 5, 19 + yOff, 2, 5, p.coatShadow);
+  px(ctx, 17, 19 + yOff, 2, 5, p.coatShadow);
+
+  // Bent lap & thighs + hands resting on knees
+  px(ctx, 6, 29, 12, 6, OUTLINE);
+  px(ctx, 7, 30, 10, 4, p.pants);
+  px(ctx, 7, 30, 10, 1, p.pantsLight);
+  px(ctx, 7, 27 + breathOff, 3, 2, p.skin);
+  px(ctx, 14, 27 + breathOff, 3, 2, p.skin);
+
+  // Shins dropping straight to work boots at y=43
+  px(ctx, 7, 35, 4, 5, OUTLINE);
+  px(ctx, 13, 35, 4, 5, OUTLINE);
+  px(ctx, 8, 35, 3, 4, p.pants);
+  px(ctx, 13, 35, 3, 4, p.pants);
+  px(ctx, 7, 39, 4, 5, OUTLINE);
+  px(ctx, 13, 39, 4, 5, OUTLINE);
+  px(ctx, 8, 39, 3, 1, DEFAULT_BOOT_TRIM);
+  px(ctx, 13, 39, 3, 1, DEFAULT_BOOT_TRIM);
+  px(ctx, 8, 40, 3, 2, p.boot);
+  px(ctx, 13, 40, 3, 2, p.boot);
+  px(ctx, 7, 42, 4, 2, '#1A1318');
+  px(ctx, 13, 42, 4, 2, '#1A1318');
+}
+
+function drawCombatPoseFrame(
+  ctx: CanvasRenderingContext2D,
+  p: ResolvedProfile,
+  variant: 'guard' | 'jab' | 'hook' | 'block' | 'hit',
+  yOff: number
+) {
+  const lean = variant === 'jab' ? 1 : variant === 'hook' ? 2 : variant === 'hit' ? -2 : 0;
+  const bodyY = yOff + (variant === 'block' || variant === 'hit' ? 1 : 0);
+  const fw = p.hasGloves ? 4 : 3;
+  const fh = p.hasGloves ? 4 : 3;
+
+  const drawFist = (fx: number, fy: number, shaded: boolean) => {
+    px(ctx, fx, fy, fw, fh, OUTLINE);
+    px(ctx, fx + 1, fy + 1, fw - 2, fh - 2, shaded ? p.gloveShadow : p.glove);
+    if (p.hasGloves) {
+      px(ctx, fx + 1, fy + 1, 1, 1, p.gloveLight);
     }
+  };
+
+  // 1. Athletic boxing / combat stance legs (Row 3 Col 1..3 silhouette)
+  const backLegCol = p.trunks ? p.skinShadow : p.pantsShadow;
+  const frontLegCol = p.trunks ? p.skin : p.pants;
+  for (let i = 0; i < 12; i += 1) {
+    const lx = Math.round(9 + lean * 0.5 - (i * 3) / 11);
+    const rx = Math.round(12 + lean * 0.5 + (i * 4) / 11);
+    px(ctx, lx, 27 + i, 4, 1, OUTLINE);
+    px(ctx, lx + 1, 27 + i, 2, 1, backLegCol);
+    px(ctx, rx, 27 + i, 4, 1, OUTLINE);
+    px(ctx, rx + 1, 27 + i, 2, 1, frontLegCol);
+  }
+  if (p.trunks) {
+    px(ctx, 7 + lean, 25 + bodyY, 9, 5, OUTLINE);
+    px(ctx, 8 + lean, 26 + bodyY, 7, 3, p.trunks);
+    px(ctx, 8 + lean, 26 + bodyY, 7, 1, p.accent);
+  } else {
+    px(ctx, 7 + lean, 27, 9, 3, OUTLINE);
+    px(ctx, 8 + lean, 27, 7, 3, p.pants);
+    px(ctx, 14, 32, 2, 3, p.pantsLight);
+  }
+  // Combat / work boots planted at y=43
+  px(ctx, 5, 39, 6, 5, OUTLINE);
+  px(ctx, 6, 39, 4, 1, p.trunks ? '#E2E8F0' : DEFAULT_BOOT_TRIM);
+  px(ctx, 6, 40, 4, 2, p.boot);
+  px(ctx, 14, 39, 6, 5, OUTLINE);
+  px(ctx, 15, 39, 4, 1, p.trunks ? '#E2E8F0' : DEFAULT_BOOT_TRIM);
+  px(ctx, 15, 40, 4, 2, p.boot);
+
+  // 2. Rear arm + fist/glove behind torso
+  if (variant === 'hit') {
+    px(ctx, 5 + lean, 16 + bodyY, 4, 6, OUTLINE);
+    px(ctx, 6 + lean, 17 + bodyY, 2, 4, p.topColor === null ? p.skinShadow : p.coatShadow);
+    drawFist(4 + lean, 20 + bodyY, true);
+  } else {
+    const ry = variant === 'block' ? 9 + bodyY : 11 + bodyY;
+    const rx = variant === 'jab' || variant === 'hook' ? 12 + lean : 15 + lean;
+    px(ctx, 11 + lean, 14 + bodyY, 4, 4, OUTLINE);
+    drawFist(rx, ry, true);
   }
 
-  if (p.goggles) {
-    px(ctx, 11 + hx, 2 + yOff, 5, 2, '#1E2430');
-    px(ctx, 12 + hx, 2 + yOff, 3, 2, '#57C8C5');
-    px(ctx, 13 + hx, 2 + yOff, 1, 1, '#C6FAF8');
+  // 3. Upper torso (bare-chested fighter, singlet top, or armored street jacket)
+  px(ctx, 7 + lean, 14 + bodyY, 9, 12, OUTLINE);
+  if (p.topColor === null) {
+    px(ctx, 8 + lean, 14 + bodyY, 7, 11, p.skin);
+    px(ctx, 8 + lean, 14 + bodyY, 2, 11, p.skinShadow);
+    px(ctx, 12 + lean, 17 + bodyY, 3, 1, p.skinShadow);
+  } else if (p.topColor) {
+    px(ctx, 8 + lean, 14 + bodyY, 7, 11, p.topColor);
+    px(ctx, 10 + lean, 14 + bodyY, 3, 2, p.skin);
+    px(ctx, 12 + lean, 18 + bodyY, 3, 1, p.accent);
+  } else {
+    px(ctx, 8 + lean, 14 + bodyY, 7, 11, p.coat);
+    px(ctx, 9 + lean, 14 + bodyY, 4, 4, p.shoulder);
+    px(ctx, 10 + lean, 15 + bodyY, 1, 1, '#CBD5E1');
+    px(ctx, 13 + lean, 18 + bodyY, 2, 1, p.accent);
+    px(ctx, 8 + lean, 23 + bodyY, 7, 2, '#4A2B18');
   }
-  if (p.respirator) {
-    px(ctx, 12 + hx, 9 + yOff, 4, 3, '#475569');
-    px(ctx, 13 + hx, 10 + yOff, 2, 1, p.accent);
-  } else if (p.beard === 'beard') {
-    px(ctx, 11 + hx, 10 + yOff, 4, 2, p.hairShadow);
+
+  // 4. Head (same canonical square 24x44 proportions)
+  drawSideHead(ctx, p, lean, bodyY, {
+    intenseBrow: variant !== 'hit',
+    closedEyes: variant === 'hit',
+    hitSparks: variant === 'hit',
+  });
+
+  // 5. Front arm + fist/glove
+  const sleeveCol = p.topColor !== undefined ? p.skin : p.coatLight;
+  if (variant === 'jab') {
+    px(ctx, 10 + lean, 13 + bodyY, 10, 4, OUTLINE);
+    px(ctx, 11 + lean, 14 + bodyY, 8, 2, sleeveCol);
+    drawFist(19 + lean, 12 + bodyY, false);
+  } else if (variant === 'hook') {
+    px(ctx, 10 + lean, 13 + bodyY, 7, 3, OUTLINE);
+    px(ctx, 11 + lean, 14 + bodyY, 5, 2, sleeveCol);
+    px(ctx, 16 + lean, 10 + bodyY, 4, 5, OUTLINE);
+    px(ctx, 17 + lean, 11 + bodyY, 2, 3, sleeveCol);
+    drawFist(18 + lean, 9 + bodyY, false);
+  } else if (variant === 'block') {
+    px(ctx, 10 + lean, 14 + bodyY, 6, 4, OUTLINE);
+    px(ctx, 11 + lean, 15 + bodyY, 4, 2, sleeveCol);
+    drawFist(14 + lean, 9 + bodyY, false);
+  } else if (variant === 'hit') {
+    px(ctx, 13 + lean, 15 + bodyY, 5, 5, OUTLINE);
+    px(ctx, 14 + lean, 16 + bodyY, 3, 3, sleeveCol);
+    drawFist(17 + lean, 19 + bodyY, false);
+  } else {
+    px(ctx, 9 + lean, 15 + bodyY, 5, 5, OUTLINE);
+    px(ctx, 10 + lean, 16 + bodyY, 3, 3, sleeveCol);
+    px(ctx, 13 + lean, 13 + bodyY, 4, 4, OUTLINE);
+    px(ctx, 14 + lean, 14 + bodyY, 2, 2, sleeveCol);
+    drawFist(15 + lean, 10 + bodyY, false);
   }
-  if (opts.tired) {
-    px(ctx, 10 + hx, 5 + yOff, 1, 2, '#38BDF8');
-  }
+}
+
+function drawKoPoseFrame(ctx: CanvasRenderingContext2D, p: ResolvedProfile) {
+  // Grounded KO silhouette along bottom mat y=34..43
+  px(ctx, 2, 34, 8, 9, OUTLINE);
+  px(ctx, 3, 35, 6, 7, p.skin);
+  px(ctx, 2, 35, 3, 6, p.hair);
+  px(ctx, 5, 37, 2, 1, OUTLINE);
+
+  px(ctx, 9, 35, 7, 8, OUTLINE);
+  px(ctx, 10, 36, 5, 6, p.topColor === null ? p.skin : p.topColor || p.coat);
+
+  px(ctx, 15, 36, 7, 7, OUTLINE);
+  px(ctx, 16, 37, 3, 5, p.trunks || p.pants);
+  px(ctx, 19, 37, 3, 5, p.trunks ? p.skin : p.pantsShadow);
+
+  px(ctx, 21, 36, 3, 7, OUTLINE);
+  px(ctx, 22, 37, 1, 5, p.boot);
+
+  px(ctx, 10, 32, 4, 4, OUTLINE);
+  px(ctx, 11, 33, 2, 2, p.glove);
 }
 
 function toFlatSilhouette(source: HTMLCanvasElement, color: string): HTMLCanvasElement {
@@ -625,6 +860,27 @@ export function getUnifiedSpriteSheet(profile: UnifiedCharacterProfile): Unified
   const st1 = createFrameCanvas();
   drawSidePoseFrame(st1.ctx, p, { legMode: 'idle', yOff: 2, tired: true });
 
+  const sf0 = createFrameCanvas();
+  drawSeatedFrontFrame(sf0.ctx, p, 0);
+  const sf1 = createFrameCanvas();
+  drawSeatedFrontFrame(sf1.ctx, p, 1);
+
+  const cg0 = createFrameCanvas();
+  drawCombatPoseFrame(cg0.ctx, p, 'guard', 0);
+  const cg1 = createFrameCanvas();
+  drawCombatPoseFrame(cg1.ctx, p, 'guard', 1);
+
+  const cjab = createFrameCanvas();
+  drawCombatPoseFrame(cjab.ctx, p, 'jab', 0);
+  const chook = createFrameCanvas();
+  drawCombatPoseFrame(chook.ctx, p, 'hook', 0);
+  const cblk = createFrameCanvas();
+  drawCombatPoseFrame(cblk.ctx, p, 'block', 0);
+  const chit = createFrameCanvas();
+  drawCombatPoseFrame(chit.ctx, p, 'hit', 0);
+  const cko = createFrameCanvas();
+  drawKoPoseFrame(cko.ctx, p);
+
   const silF = toFlatSilhouette(f0.canvas, p.silhouetteColor);
   const silS = toFlatSilhouette(si0.canvas, p.silhouetteColor);
 
@@ -640,6 +896,13 @@ export function getUnifiedSpriteSheet(profile: UnifiedCharacterProfile): Unified
     ? makeFlatList([sr0.canvas, sr1.canvas, sr2.canvas, sr3.canvas])
     : [sr0.canvas, sr1.canvas, sr2.canvas, sr3.canvas];
   const sideTired = p.silhouetteOnly ? [silS, silS] : [st0.canvas, st1.canvas];
+  const seatedFront = p.silhouetteOnly ? [silF, silF] : [sf0.canvas, sf1.canvas];
+  const combatGuard = p.silhouetteOnly ? [silS, silS] : [cg0.canvas, cg1.canvas];
+  const combatJab = p.silhouetteOnly ? [silS] : [cjab.canvas];
+  const combatHook = p.silhouetteOnly ? [silS] : [chook.canvas];
+  const combatBlock = p.silhouetteOnly ? [silS] : [cblk.canvas];
+  const combatHit = p.silhouetteOnly ? [silS] : [chit.canvas];
+  const combatKo = p.silhouetteOnly ? [silS] : [cko.canvas];
 
   const sheet: UnifiedSpriteSheet = {
     width: UNIFIED_BASE_PROPORTIONS.logicalWidth,
@@ -650,6 +913,13 @@ export function getUnifiedSpriteSheet(profile: UnifiedCharacterProfile): Unified
     sideWalk,
     sideRun,
     sideTired,
+    seatedFront,
+    combatGuard,
+    combatJab,
+    combatHook,
+    combatBlock,
+    combatHit,
+    combatKo,
     silhouetteFront: [silF],
     silhouetteSide: [silS],
     idle: sideIdle,
@@ -685,6 +955,13 @@ export function drawUnifiedCharacter(
     side_walk: sheet.sideWalk,
     side_run: sheet.sideRun,
     side_tired: sheet.sideTired,
+    seated_front: sheet.seatedFront,
+    combat_guard: sheet.combatGuard,
+    combat_jab: sheet.combatJab,
+    combat_hook: sheet.combatHook,
+    combat_block: sheet.combatBlock,
+    combat_hit: sheet.combatHit,
+    combat_ko: sheet.combatKo,
     silhouette_front: sheet.silhouetteFront,
     silhouette_side: sheet.silhouetteSide,
   };

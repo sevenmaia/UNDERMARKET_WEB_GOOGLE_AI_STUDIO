@@ -1,5 +1,17 @@
 # Diário de Mudanças & Rastreio de Bugs — UNDERMARKET
 
+## [2026-12-12 23:53] — Padronização Visual Completa no Metrô, Arena de Boxe e Apartamento (Poses de Combate + Sentado)
+- **Responsável:** Agente Mestre / Orquestrador
+- **Pedido:** Estender o padrão corporal canônico `24×44` para o restante das cenas do jogo (Metrô, Arena de Boxe e Apartamento do Protagonista) com poses de combate e sentado.
+- **O que foi mudado:**
+  - `src/engine/unifiedCharacter.ts`: adicionadas as poses oficiais `seated_front`, `combat_guard` (2 frames), `combat_jab`, `combat_hook`, `combat_block`, `combat_hit` (com traços de impacto — Fileira 3 Col 3) e `combat_ko`, suporte a `headphones`, `gloveColor`, `trunksColor` e `topColor`, e helper compartilhado `drawSideHead`;
+  - `src/scenes/TrainCarriageScene.tsx`: todos os passageiros sentados e em pé dos 3 vagões (ambientais e interativos), além do protagonista Davi Carvalho, convertidos para `drawUnifiedCharacter` mantendo acessórios/adereços característicos (fones, óculos, livros, tablet, encomendas e bengala);
+  - `src/scenes/BoxingArenaScene.tsx`: público lateral em pé (`drawStandingSpectator`), juiz (`drawReferee`) e boxeadores no ringue (`drawBoxer` usando `combat_guard`/`jab`/`hook`/`block`/`hit`/`ko` + avanço de golpe `lunge` e retorno de `headX`/`headY` para suor/faíscas) padronizados com a base `24×44`, mantendo as silhuetas escuras da plateia de fundo;
+  - `src/scenes/PlayerHomeScene.tsx`: sprite do protagonista no apartamento migrado para `drawUnifiedCharacter`.
+- **Arquivos afetados:** `src/engine/unifiedCharacter.ts`, `src/scenes/TrainCarriageScene.tsx`, `src/scenes/BoxingArenaScene.tsx`, `src/scenes/PlayerHomeScene.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `cmd /c "npx tsc --noEmit && npm run build"` aprovado com `0` erros (`1618` módulos, `11.91s`); HTTP `200` validado em `https://undermarket-web.vercel.app/` e `http://localhost:3000/`.
+- **Commit / Deploy:** Vercel Produção: https://undermarket-web.vercel.app (deploy `dpl_YKnS5ghQX7W5F9nmF5EVQtCJdvoZ`) + GitHub `main`.
+
 ## [2026-12-12 23:30] — Motor Corporal Unificado 24×44 + Entrada Real Porta → Balcão no Box 07
 - **Responsável:** Agente Mestre / Orquestrador
 - **Pedido:** Substituir a animação antiga de entrada do cliente no Box 07 (card flutuante sobre o monitor) por movimento real da porta até o balcão, e replicar como padrão visual único no jogo a base corporal pixel art 16-bit aprovada pelo Codex (`24×44`, cabeça quadrada com orelhas, ombreiras rebitadas, calça cargo, botas com barra caramelo), variando apenas rosto, cabelo/chapéu, roupas e cores.

@@ -11,6 +11,11 @@ import {
   Info,
 } from 'lucide-react';
 import { playDoorEnter, playErrorBuzz, playTrainPassAudio } from '../engine/sfx';
+import {
+  deriveProfileFromPlayerAppearance,
+  drawUnifiedCharacter,
+  type UnifiedCharacterProfile,
+} from '../engine/unifiedCharacter';
 import { PixelDialoguePortrait } from '../components/PixelSprites';
 import { PlayerHomeScene } from './PlayerHomeScene';
 
@@ -1561,117 +1566,251 @@ export const TrainCarriageScene: React.FC<TrainCarriageSceneProps> = ({
       drawInterCarGangway('right');
 
       // =======================================================================
-      // LAYER 3: DETAILED PIXEL-ART CHARACTERS (PRESERVED + WIDESCREEN AMBIENT)
+      // LAYER 3: CANONICAL 24x44 PIXEL-ART PASSENGERS & PROTAGONIST
       // =======================================================================
-      const blinkNow = Math.floor(time * 2) % 14 === 0;
+      const trainPassengerProfile = (tp: TrainPassenger): UnifiedCharacterProfile => {
+        switch (tp.id) {
+          case 'otavio_tecnico':
+            return {
+              id: tp.id,
+              skinColor: tp.skinColor,
+              coatColor: tp.coatColor,
+              pantsColor: '#6E6259',
+              hairColor: '#241A16',
+              hairStyle: 'short',
+              hatStyle: 'beanie',
+              hatColor: '#CBD5E1',
+              beard: 'beard',
+            };
+          case 'tais_estudante':
+            return {
+              id: tp.id,
+              skinColor: tp.skinColor,
+              coatColor: tp.coatColor,
+              pantsColor: '#2D2338',
+              hairColor: '#BE123C',
+              hairStyle: 'long',
+              accentColor: '#50C8C2',
+            };
+          case 'ernesto_auditor':
+            return {
+              id: tp.id,
+              skinColor: tp.skinColor,
+              coatColor: tp.coatColor,
+              pantsColor: '#282C38',
+              hairColor: '#94A3B8',
+              hairStyle: 'short',
+              glasses: true,
+              hasSatchel: true,
+              accentColor: '#7CE8E2',
+            };
+          case 'carmem_comerciante':
+            return {
+              id: tp.id,
+              skinColor: tp.skinColor,
+              coatColor: tp.coatColor,
+              pantsColor: '#273D33',
+              hairColor: '#26201E',
+              hairStyle: 'curly',
+              apronColor: '#5C3824',
+            };
+          case 'vicente_pioneiro':
+            return {
+              id: tp.id,
+              skinColor: tp.skinColor,
+              coatColor: tp.coatColor,
+              pantsColor: '#474554',
+              hairColor: '#E2E8F0',
+              hairStyle: 'short',
+              beard: 'beard',
+              scarfColor: '#991B1B',
+              glasses: true,
+            };
+          case 'marcos_operario':
+            return {
+              id: tp.id,
+              skinColor: tp.skinColor,
+              coatColor: tp.coatColor,
+              pantsColor: '#282533',
+              hairColor: '#1C1917',
+              hairStyle: 'short',
+              scarfColor: '#D97706',
+              hasSatchel: true,
+            };
+          case 'breno_vigia':
+            return {
+              id: tp.id,
+              skinColor: tp.skinColor,
+              coatColor: tp.coatColor,
+              pantsColor: '#1E293B',
+              hairColor: '#241C18',
+              hatStyle: 'guard',
+              hatColor: '#172554',
+              accentColor: '#F59E0B',
+            };
+          case 'lucia_estafeta':
+            return {
+              id: tp.id,
+              skinColor: tp.skinColor,
+              coatColor: tp.coatColor,
+              pantsColor: '#332D29',
+              hairColor: '#3B2316',
+              hairStyle: 'bun',
+              goggles: true,
+              hasSatchel: true,
+            };
+          case 'henrique_dessal':
+            return {
+              id: tp.id,
+              skinColor: tp.skinColor,
+              coatColor: tp.coatColor,
+              pantsColor: '#2D3748',
+              hairColor: '#29221E',
+              hairStyle: 'short',
+              accentColor: '#50C8C2',
+            };
+          case 'neusa_costureira':
+            return {
+              id: tp.id,
+              skinColor: tp.skinColor,
+              coatColor: tp.coatColor,
+              pantsColor: '#2E2532',
+              hairColor: '#94A3B8',
+              hairStyle: 'bun',
+              scarfColor: '#7A384B',
+            };
+          default:
+            return { id: tp.id, skinColor: tp.skinColor, coatColor: tp.coatColor };
+        }
+      };
+
+      const idleFrame = Math.floor(time * 1.4) % 2;
 
       // --- 3.1. AMBIENT COMMUTERS ON WIDESCREEN EXTENSION BENCHES ---
       if (leftExtWindows.length > 0 && leftExtWindows[0].w >= 132) {
-        // Resting Tunnel Miner / Technician with yellow hard hat on knee & supply crate
         const ew = leftExtWindows[0];
         const mx = snap(ew.x + 22);
-        const my = 282 + snap(Math.sin(time * 2.4 + 1.1) * 1.2);
-        pRect(ctx, mx + 4, floorY - 2, 64, 6, 'rgba(9, 7, 14, 0.55)');
-        // Boots & work pants
-        pBox(ctx, mx + 10, my + 114, 22, 62, '#3d394a', '#141013', '#524d63');
-        pBox(ctx, mx + 36, my + 114, 22, 62, '#312e3d', '#141013', '#433f52');
-        pBox(ctx, mx + 8, floorY - 22, 24, 22, '#241e1a', '#141013', '#3b312b');
-        pBox(ctx, mx + 38, floorY - 22, 24, 22, '#241e1a', '#141013', '#3b312b');
-        // Heavy ochre-slate tunnel jacket
-        pBox(ctx, mx + 8, my + 48, 54, 68, '#4a4238', '#141013', '#63584b', '#2e2923');
-        pRect(ctx, mx + 12, my + 62, 46, 6, '#E29A3C'); // reflective safety stripe
-        // Yellow mining hard hat resting on lap
-        pBox(ctx, mx + 18, my + 92, 28, 18, '#F59E0B', '#141013', '#FEF3C7', '#B45309');
-        pBox(ctx, mx + 28, my + 94, 8, 8, '#FEF3C7', '#141013'); // headlamp lens
-        // Head & cap
-        pBox(ctx, mx + 22, my + 18, 26, 28, '#c98a63', '#141013', '#e0a37e');
-        pRect(ctx, mx + 28, my + 30, 4, 2, '#141013');
-        pRect(ctx, mx + 38, my + 30, 4, 2, '#141013');
-        pBox(ctx, mx + 20, my + 10, 30, 12, '#1e1b24', '#141013', '#322d3d');
-
-        // Strapped wooden supply crate beside him on bench
+        const mBob = snap(Math.sin(time * 2.4 + 1.1) * 1.2);
+        drawUnifiedCharacter(
+          ctx,
+          {
+            id: 'train_amb_miner',
+            skinColor: '#C98A63',
+            coatColor: '#4A4238',
+            pantsColor: '#3D394A',
+            hatStyle: 'cap',
+            hatColor: '#1E1B24',
+            accentColor: '#E29A3C',
+          },
+          {
+            x: mx + 36,
+            footY: floorY,
+            scale: 4.5,
+            pose: 'seated_front',
+            facing: 1,
+            frameIndex: idleFrame,
+            shadow: true,
+            bobY: mBob,
+          }
+        );
+        // Hard hat on lap + strapped supply crate beside bench
+        const hatY = 282 + mBob;
+        pBox(ctx, mx + 20, hatY + 94, 28, 16, '#F59E0B', '#141013', '#FEF3C7', '#B45309');
+        pBox(ctx, mx + 30, hatY + 96, 8, 7, '#FEF3C7', '#141013');
         if (ew.w >= 186) {
           const cx = snap(ew.x + ew.w - 68);
-          pBox(ctx, cx, 358, 48, 40, '#6e4e32', '#141013', '#8c6543', '#47311f');
-          pRect(ctx, cx + 6, 366, 36, 4, '#47311f');
+          pBox(ctx, cx, 358, 48, 40, '#6E4E32', '#141013', '#8C6543', '#47311F');
+          pRect(ctx, cx + 6, 366, 36, 4, '#47311F');
           pRect(ctx, cx + 18, 358, 8, 40, '#E29A3C');
         }
       }
 
       if (rightExtWindows.length > 0 && rightExtWindows[rightExtWindows.length - 1].w >= 132) {
-        // Distrito 01 Hydroponics Botanist holding a glowing sprout jar
         const ew = rightExtWindows[rightExtWindows.length - 1];
         const bx = snap(ew.x + ew.w - 92);
-        const by = 282 + snap(Math.sin(time * 2.7 + 2.3) * 1.2);
-        pRect(ctx, bx + 6, floorY - 2, 60, 6, 'rgba(9, 7, 14, 0.55)');
-        // Trousers & boots
-        pBox(ctx, bx + 14, by + 114, 20, 62, '#2d3b36', '#141013', '#3e524b');
-        pBox(ctx, bx + 36, by + 114, 20, 62, '#232e2a', '#141013');
-        pBox(ctx, bx + 12, floorY - 22, 22, 22, '#2b221c', '#141013', '#45372e');
-        pBox(ctx, bx + 36, floorY - 22, 22, 22, '#2b221c', '#141013', '#45372e');
-        // Olive-sage coat & apron
-        pBox(ctx, bx + 10, by + 48, 50, 68, '#3f5444', '#141013', '#56705c', '#29382d');
-        // Glass sprout terrarium jar held on lap
-        pBox(ctx, bx + 24, by + 76, 22, 28, '#1a2e2b', '#141013', '#50C8C2');
-        pBox(ctx, bx + 26, by + 72, 18, 6, '#854d27', '#141013');
-        pRect(ctx, bx + 32, by + 86, 6, 12, '#7CC447');
-        pRect(ctx, bx + 28, by + 88, 4, 6, '#A3E635');
-        pRect(ctx, bx + 38, by + 84, 4, 6, '#A3E635');
-        // Head, spectacles & tied dark hair
-        pBox(ctx, bx + 22, by + 18, 26, 28, '#e5a985', '#141013', '#f2be9d');
-        pRect(ctx, bx + 26, by + 28, 6, 4, '#7CE8E2');
-        pRect(ctx, bx + 36, by + 28, 6, 4, '#7CE8E2');
-        pBox(ctx, bx + 18, by + 8, 34, 14, '#291d18', '#141013', '#423029');
+        const bBob = snap(Math.sin(time * 2.7 + 2.3) * 1.2);
+        drawUnifiedCharacter(
+          ctx,
+          {
+            id: 'train_amb_botanist',
+            skinColor: '#E5A985',
+            coatColor: '#3F5444',
+            pantsColor: '#2D3B36',
+            hairColor: '#291D18',
+            hairStyle: 'bun',
+            glasses: true,
+          },
+          {
+            x: bx + 34,
+            footY: floorY,
+            scale: 4.5,
+            pose: 'seated_front',
+            facing: 1,
+            frameIndex: idleFrame,
+            shadow: true,
+            bobY: bBob,
+          }
+        );
+        // Hydroponics sprout jar on lap
+        const jarY = 282 + bBob;
+        pBox(ctx, bx + 24, jarY + 80, 20, 26, '#1A2E2B', '#141013', '#50C8C2');
+        pBox(ctx, bx + 26, jarY + 76, 16, 5, '#854D27', '#141013');
+        pRect(ctx, bx + 31, jarY + 88, 6, 11, '#7CC447');
+        pRect(ctx, bx + 28, jarY + 90, 4, 5, '#A3E635');
       }
 
       // --- 3.2. VAGÃO 02 CLASSIC AMBIENT COMMUTERS ---
       if (curCar === 2) {
-        // Far-left standing commuter woman holding strap at (78 + cxOff)
         const wx = Math.max(gangwayW + 6, 18 + cxOff);
-        const wy = floorY - 242 + snap(Math.sin(time * 2.8) * 1.5);
-        const gripX = 76 + cxOff + strapSway;
-        pRect(ctx, wx + 8, floorY - 2, 54, 6, 'rgba(9, 7, 14, 0.55)');
-        pBox(ctx, wx + 16, floorY - 24, 16, 24, '#272330', '#141013', '#3f394d');
-        pBox(ctx, wx + 34, floorY - 24, 16, 24, '#1c1924', '#141013', '#322d3e');
-        pBox(ctx, wx + 18, wy + 156, 14, 64, '#1e1b29', '#141013');
-        pBox(ctx, wx + 32, wy + 156, 14, 64, '#15131d', '#141013');
-        pBox(ctx, wx + 8, wy + 54, 46, 112, '#6b5e52', '#141013', '#857668', '#4a4037');
-        pRect(ctx, wx + 14, wy + 58, 12, 104, '#7d6e60');
-        pRect(ctx, wx + 36, wy + 58, 12, 104, '#52473d');
-        pBox(ctx, wx + 10, wy + 104, 42, 8, '#3d332a', '#141013');
-        pStepLine(ctx, wx + 44, wy + 62, gripX, railY + 34, 10, '#141013');
-        pStepLine(ctx, wx + 44, wy + 62, gripX, railY + 34, 6, '#6b5e52');
-        pBox(ctx, gripX - 4, railY + 28, 10, 10, '#d9a077', '#141013');
-        pStepLine(ctx, wx + 18, wy + 56, wx + 38, wy + 118, 4, '#291d16');
-        pBox(ctx, wx + 22, wy + 108, 34, 34, '#47362b', '#141013', '#614b3c', '#2e221b');
-        pBox(ctx, wx + 34, wy + 120, 10, 8, '#E29A3C', '#141013');
-        pBox(ctx, wx + 22, wy + 24, 24, 28, '#d9a077', '#141013', '#eab68c', '#b57c56');
-        pRect(ctx, wx + 40, wy + 34, 4, 2, '#141013');
-        pPixelCircle(ctx, wx + 16, wy + 18, 12, '#1c1917', '#141013');
-        pBox(ctx, wx + 18, wy + 18, 26, 12, '#1c1917', '#141013', '#332d29');
-        pRect(ctx, wx + 20, wy + 26, 8, 14, '#1c1917');
+        const wBob = snap(Math.sin(time * 2.8) * 1.5);
+        drawUnifiedCharacter(
+          ctx,
+          {
+            id: 'train_amb_commuter_w',
+            skinColor: '#D9A077',
+            coatColor: '#6B5E52',
+            pantsColor: '#1E1B29',
+            hairColor: '#1C1917',
+            hairStyle: 'bun',
+            hasSatchel: true,
+          },
+          {
+            x: wx + 32,
+            footY: floorY,
+            scale: 5.4,
+            pose: 'front_idle',
+            facing: 1,
+            frameIndex: idleFrame,
+            shadow: true,
+            bobY: wBob,
+          }
+        );
 
-        // Seated girl with white headphones (Right Bench 3)
         const gx = 836 + cxOff;
-        const gy = 286 + snap(Math.sin(time * 2.9 + 2) * 1.2);
-        pRect(ctx, gx + 6, floorY - 2, 60, 6, 'rgba(9, 7, 14, 0.55)');
-        pBox(ctx, gx + 16, gy + 112, 18, 52, '#e5a985', '#141013');
-        pBox(ctx, gx + 36, gy + 112, 18, 52, '#d49570', '#141013');
-        pBox(ctx, gx + 16, gy + 130, 18, 36, '#1c1924', '#141013');
-        pBox(ctx, gx + 36, gy + 130, 18, 36, '#1c1924', '#141013');
-        pBox(ctx, gx + 14, floorY - 22, 20, 22, '#4a3222', '#141013', '#694731');
-        pBox(ctx, gx + 36, floorY - 22, 20, 22, '#3b281b', '#141013', '#573b28');
-        pBox(ctx, gx + 10, gy + 48, 52, 66, '#574c4f', '#141013', '#706366', '#3d3537');
-        pBox(ctx, gx + 24, gy + 82, 18, 12, '#13242b', '#141013', '#50C8C2');
-        pBox(ctx, gx + 22, gy + 18, 26, 28, '#f0c8a8', '#141013');
-        pRect(ctx, gx + 26, gy + 32, 6, 2, '#141013');
-        pRect(ctx, gx + 36, gy + 32, 6, 2, '#141013');
-        pBox(ctx, gx + 18, gy + 10, 34, 14, '#1c1924', '#141013', '#2d2838');
-        pBox(ctx, gx + 16, gy + 20, 8, 36, '#1c1924', '#141013');
-        pBox(ctx, gx + 46, gy + 20, 8, 36, '#1c1924', '#141013');
-        pBox(ctx, gx + 16, gy + 6, 38, 4, '#e2e8f0', '#141013');
-        pBox(ctx, gx + 12, gy + 18, 8, 14, '#ffffff', '#141013');
-        pBox(ctx, gx + 50, gy + 18, 8, 14, '#cbd5e1', '#141013');
+        const gBob = snap(Math.sin(time * 2.9 + 2) * 1.2);
+        drawUnifiedCharacter(
+          ctx,
+          {
+            id: 'train_amb_girl_phones',
+            skinColor: '#F0C8A8',
+            coatColor: '#574C4F',
+            pantsColor: '#1C1924',
+            hairColor: '#1C1924',
+            hairStyle: 'long',
+            headphones: true,
+            accentColor: '#50C8C2',
+          },
+          {
+            x: gx + 34,
+            footY: floorY,
+            scale: 4.5,
+            pose: 'seated_front',
+            facing: 1,
+            frameIndex: idleFrame,
+            shadow: true,
+            bobY: gBob,
+          }
+        );
       } else if (curCar === 1) {
         // Vagão 01 Cargo Crates strapped on Left Main Bench
         const crateX = 96 + cxOff;
@@ -1699,242 +1838,37 @@ export const TrainCarriageScene: React.FC<TrainCarriageSceneProps> = ({
         const isHovered = curHoveredId === p.id;
         const isSelected = selectedPassengerId === p.id;
         const pBob = snap(Math.sin(time * 2.6 + p.x * 0.05) * 1.2);
+        const py = p.y + pBob;
 
+        drawUnifiedCharacter(ctx, trainPassengerProfile(p), {
+          x: px + p.w / 2,
+          footY: floorY,
+          scale: p.seatType === 'standing' ? 5.5 : 4.5,
+          pose: p.seatType === 'standing' ? 'front_idle' : 'seated_front',
+          facing: 1,
+          frameIndex: Math.floor(time * 1.4 + p.x * 0.03) % 2,
+          shadow: true,
+          bobY: pBob,
+        });
+
+        // Subtle lap/hand props preserving passenger story cues
         if (p.id === 'otavio_tecnico') {
-          const ox = px;
-          const oy = p.y + pBob;
-          pRect(ctx, ox + 4, floorY - 2, 72, 6, 'rgba(9, 7, 14, 0.55)');
-          pBox(ctx, ox + 4, oy + 114, 26, 66, '#6e6259', '#141013', '#85786e', '#4d443e');
-          pBox(ctx, ox + 48, oy + 114, 26, 66, '#5c524a', '#141013', '#73675d', '#3d3630');
-          pBox(ctx, ox + 2, floorY - 22, 26, 22, '#29221e', '#141013', '#423731');
-          pBox(ctx, ox + 50, floorY - 22, 26, 22, '#29221e', '#141013', '#423731');
-          pBox(ctx, ox + 8, oy + 46, 62, 72, '#2b3545', '#141013', '#3e4c63', '#1c232e');
-          pBox(ctx, ox + 28, oy + 48, 22, 46, '#4a3222', '#141013');
-          pRect(ctx, ox + 22, oy + 48, 6, 40, '#3e4c63');
-          pRect(ctx, ox + 50, oy + 48, 6, 40, '#3e4c63');
-          pBox(ctx, ox + 24, oy + 14, 30, 34, '#d9a077', '#141013', '#eab68c');
-          pBox(ctx, ox + 24, oy + 32, 30, 16, '#241a16', '#141013', '#382923');
-          pRect(ctx, ox + 34, oy + 36, 10, 4, '#9c6644');
-          pRect(ctx, ox + 30, oy + 26, 6, 2, '#141013');
-          pRect(ctx, ox + 42, oy + 26, 6, 2, '#141013');
-          pBox(ctx, ox + 22, oy + 6, 34, 12, '#241a16', '#141013', '#3b2b25');
-          pBox(ctx, ox + 20, oy + 4, 38, 4, '#cbd5e1', '#141013');
-          pBox(ctx, ox + 16, oy + 16, 8, 16, '#e2e8f0', '#141013', '#ffffff');
-          pBox(ctx, ox + 54, oy + 16, 8, 16, '#e2e8f0', '#141013', '#ffffff');
-          pBox(ctx, ox + 14, oy + 76, 50, 32, '#854d27', '#141013', '#a36336');
-          pBox(ctx, ox + 18, oy + 72, 42, 30, '#FEF3C7', '#141013');
-          pRect(ctx, ox + 38, oy + 74, 2, 26, '#b45309');
-          for (let ly = oy + 78; ly < oy + 96; ly += 4) {
-            pRect(ctx, ox + 22, ly, 12, 2, '#78350f');
-            pRect(ctx, ox + 42, ly, 12, 2, '#78350f');
-          }
-          pBox(ctx, ox + 12, oy + 84, 10, 12, '#d9a077', '#141013');
-          pBox(ctx, ox + 56, oy + 84, 10, 12, '#d9a077', '#141013');
-          pBox(ctx, ox + 22, floorY - 52, 34, 50, '#3d3028', '#141013', '#57453a', '#261e19');
-          pBox(ctx, ox + 26, floorY - 38, 26, 28, '#2b221c', '#141013');
-          ctx.fillStyle = '#E29A3C';
-          ctx.font = 'bold 9px "Pixelify Sans", monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText('M', ox + 39, floorY - 21);
+          pBox(ctx, px + 18, py + 76, 42, 26, '#FEF3C7', '#141013');
+          pRect(ctx, px + 38, py + 78, 2, 22, '#B45309');
         } else if (p.id === 'tais_estudante') {
-          const tx = px;
-          const ty = p.y + pBob;
-          pRect(ctx, tx + 8, floorY - 2, 56, 6, 'rgba(9, 7, 14, 0.55)');
-          pBox(ctx, tx + 14, ty + 110, 44, 52, '#2d2338', '#141013', '#3f324d', '#1b1522');
-          pStepLine(ctx, tx + 34, ty + 114, tx + 10, ty + 158, 16, '#141013');
-          pStepLine(ctx, tx + 34, ty + 114, tx + 10, ty + 158, 12, '#3f324d');
-          pBox(ctx, tx + 30, floorY - 26, 18, 26, '#261e1b', '#141013', '#42332d');
-          pRect(ctx, tx + 34, floorY - 20, 8, 2, '#E29A3C');
-          pRect(ctx, tx + 34, floorY - 14, 8, 2, '#E29A3C');
-          pBox(ctx, tx + 2, ty + 148, 20, 22, '#261e1b', '#141013', '#42332d');
-          pRect(ctx, tx + 6, ty + 154, 8, 2, '#E29A3C');
-          pBox(ctx, tx + 18, ty + 48, 38, 64, '#1c1924', '#141013', '#2d2838');
-          pRect(ctx, tx + 28, ty + 48, 16, 4, '#E29A3C');
-          pBox(ctx, tx + 10, ty + 52, 12, 42, '#e5a985', '#141013');
-          pBox(ctx, tx + 50, ty + 52, 14, 44, '#d49570', '#141013');
-          pRect(ctx, tx + 54, ty + 58, 6, 4, '#3b2d4a');
-          pRect(ctx, tx + 52, ty + 66, 8, 6, '#3b2d4a');
-          pRect(ctx, tx + 54, ty + 76, 6, 4, '#3b2d4a');
-          pBox(ctx, tx + 18, ty + 80, 22, 14, '#13242b', '#141013', '#50C8C2');
-          pRect(ctx, tx + 20, ty + 82, 18, 8, '#7CE8E2');
-          ctx.fillStyle = 'rgba(80, 200, 194, 0.16)';
-          ctx.fillRect(tx + 12, ty + 24, 42, 68);
-          pBox(ctx, tx + 22, ty + 18, 26, 30, '#e5a985', '#141013', '#f2be9d');
-          pRect(ctx, tx + 26, ty + 32, 6, 2, '#141013');
-          pRect(ctx, tx + 36, ty + 32, 6, 2, '#141013');
-          pRect(ctx, tx + 46, ty + 32, 4, 6, '#F59E0B');
-          pBox(ctx, tx + 16, ty + 6, 34, 16, '#be123c', '#141013', '#f43f5e');
-          pBox(ctx, tx + 12, ty + 14, 16, 22, '#e11d48', '#141013', '#fb7185');
-          pBox(ctx, tx + 44, ty + 12, 12, 28, '#9f1239', '#141013');
-        } else if (p.id === 'ernesto_auditor') {
-          const ex = px;
-          const ey = p.y + pBob;
-          pRect(ctx, ex + 8, floorY - 2, 56, 6, 'rgba(9, 7, 14, 0.55)');
-          pBox(ctx, ex + 14, floorY - 18, 22, 18, '#1c1924', '#141013', '#322d40');
-          pBox(ctx, ex + 38, floorY - 18, 24, 18, '#141013', '#141013', '#272333');
-          pBox(ctx, ex + 16, ey + 150, 20, 88, '#282c38', '#141013', '#383d4d');
-          pBox(ctx, ex + 36, ey + 150, 20, 88, '#1e222d', '#141013');
-          pBox(ctx, ex + 12, ey + 50, 48, 104, '#475569', '#141013', '#64748b', '#334155');
-          pRect(ctx, ex + 24, ey + 54, 8, 96, '#56657a');
-          pBox(ctx, ex + 48, ey + 66, 26, 16, '#334155', '#141013', '#475569');
-          pBox(ctx, ex + 68, ey + 64, 12, 12, '#e2b28f', '#141013');
-          pStepLine(ctx, ex + 22, ey + 52, ex + 14, ey + 120, 4, '#29180e');
-          pBox(ctx, ex + 4, ey + 114, 46, 38, '#5c341d', '#141013', '#7c482b', '#3b2010');
-          pBox(ctx, ex + 8, ey + 114, 38, 12, '#7c482b', '#141013');
-          pRect(ctx, ex + 24, ey + 124, 6, 6, '#F59E0B');
-          pBox(ctx, ex + 22, ey + 16, 28, 32, '#e2b28f', '#141013', '#f0c8a8');
-          pBox(ctx, ex + 18, ey + 6, 32, 16, '#94a3b8', '#141013', '#cbd5e1', '#64748b');
-          pRect(ctx, ex + 20, ey + 18, 10, 12, '#94a3b8');
-          pRect(ctx, ex + 40, ey + 26, 10, 6, '#141013');
-          pRect(ctx, ex + 42, ey + 28, 6, 2, '#7CE8E2');
-        } else if (p.id === 'carmem_comerciante') {
-          const cx = px;
-          const cy = p.y + pBob;
-          pRect(ctx, cx + 6, floorY - 2, 64, 6, 'rgba(9, 7, 14, 0.55)');
-          pBox(ctx, cx + 14, cy + 116, 24, 60, '#273d33', '#141013', '#355245');
-          pBox(ctx, cx + 40, cy + 116, 24, 60, '#1e3028', '#141013', '#2b4238');
-          pBox(ctx, cx + 12, floorY - 22, 22, 22, '#241c18', '#141013', '#3b2e28');
-          pBox(ctx, cx + 42, floorY - 22, 22, 22, '#241c18', '#141013', '#3b2e28');
-          pBox(ctx, cx + 10, cy + 48, 56, 72, '#345446', '#141013', '#466e5c', '#22382e');
-          pBox(ctx, cx + 14, cy + 68, 48, 20, '#3e6152', '#141013');
-          pBox(ctx, cx + 24, cy + 64, 10, 10, '#9c5a2e', '#141013');
-          pBox(ctx, cx + 20, cy + 88, 44, 28, '#5c3824', '#141013', '#784b32', '#3d2417');
-          pPixelCircle(ctx, cx + 22, cy + 20, 14, '#1a1615', '#141013');
-          pPixelCircle(ctx, cx + 52, cy + 20, 14, '#1a1615', '#141013');
-          pPixelCircle(ctx, cx + 38, cy + 12, 16, '#26201e', '#141013');
-          pPixelCircle(ctx, cx + 16, cy + 32, 12, '#1a1615', '#141013');
-          pPixelCircle(ctx, cx + 58, cy + 32, 12, '#1a1615', '#141013');
-          pBox(ctx, cx + 24, cy + 18, 26, 28, '#9c5a2e', '#141013', '#b56c3b');
-          if (!blinkNow) {
-            pRect(ctx, cx + 28, cy + 28, 4, 2, '#141013');
-            pRect(ctx, cx + 38, cy + 28, 4, 2, '#141013');
-          } else {
-            pRect(ctx, cx + 28, cy + 28, 4, 2, '#6e3d1c');
-            pRect(ctx, cx + 38, cy + 28, 4, 2, '#6e3d1c');
-          }
-          pRect(ctx, cx + 32, cy + 38, 6, 2, '#6e3d1c');
-          pBox(ctx, cx + 18, cy + 32, 6, 8, '#F59E0B', '#141013');
-          pBox(ctx, cx + 50, cy + 32, 6, 8, '#F59E0B', '#141013');
+          pBox(ctx, px + 22, py + 84, 26, 16, '#13242B', '#141013', '#50C8C2');
+          pRect(ctx, px + 25, py + 87, 20, 10, '#7CE8E2');
         } else if (p.id === 'vicente_pioneiro') {
-          const vx = px;
-          const vy = p.y + pBob;
-          pRect(ctx, vx + 6, floorY - 2, 68, 6, 'rgba(9, 7, 14, 0.55)');
-          pBox(ctx, vx + 10, vy + 118, 26, 62, '#474554', '#141013', '#5c596b');
-          pBox(ctx, vx + 44, vy + 118, 26, 62, '#3b3946', '#141013', '#4f4c5c');
-          pBox(ctx, vx + 8, floorY - 22, 26, 22, '#241e1a', '#141013', '#3b312b');
-          pBox(ctx, vx + 46, floorY - 22, 26, 22, '#241e1a', '#141013', '#3b312b');
-          pBox(ctx, vx + 8, vy + 48, 64, 72, '#2b303c', '#141013', '#3d4454', '#1b1e26');
-          pBox(ctx, vx + 22, vy + 44, 36, 24, '#991b1b', '#141013', '#dc2626', '#7f1d1d');
-          pBox(ctx, vx + 30, vy + 64, 16, 20, '#b91c1c', '#141013');
-          pBox(ctx, vx + 24, vy + 18, 32, 30, '#eab68c', '#141013', '#f5cba7');
-          pBox(ctx, vx + 24, vy + 34, 32, 16, '#e2e8f0', '#141013', '#ffffff', '#94a3b8');
-          pBox(ctx, vx + 28, vy + 26, 10, 6, '#7CE8E2', '#141013');
-          pBox(ctx, vx + 42, vy + 26, 10, 6, '#7CE8E2', '#141013');
-          pRect(ctx, vx + 38, vy + 28, 4, 2, '#141013');
-          pBox(ctx, vx + 20, vy + 6, 40, 14, '#334155', '#141013', '#475569', '#1e293b');
-          pRect(ctx, vx + 22, vy + 18, 36, 4, '#141013');
-          pBox(ctx, vx + 38, vy + 88, 6, floorY - (vy + 88), '#d97706', '#141013', '#f59e0b');
-          pBox(ctx, vx + 28, vy + 80, 24, 12, '#eab68c', '#141013', '#f5cba7');
-        } else if (p.id === 'marcos_operario') {
-          const mx = px;
-          const my = p.y + pBob;
-          const gripX = 948 + cxOff + strapSway;
-          pRect(ctx, mx + 6, floorY - 2, 76, 6, 'rgba(9, 7, 14, 0.55)');
-          pBox(ctx, mx + 14, floorY - 22, 28, 22, '#221f29', '#141013', '#373242');
-          pBox(ctx, mx + 46, floorY - 22, 28, 22, '#18151f', '#141013', '#2b2736');
-          pBox(ctx, mx + 16, my + 152, 26, 96, '#282533', '#141013', '#383447');
-          pBox(ctx, mx + 44, my + 152, 26, 96, '#1f1c29', '#141013', '#2e2a3b');
-          pBox(ctx, mx + 6, my + 48, 72, 108, '#2b2836', '#141013', '#3f3b4f', '#1a1822');
-          pBox(ctx, mx + 22, my + 42, 40, 8, '#D97706', '#141013', '#F59E0B');
-          pStepLine(ctx, mx + 66, my + 58, gripX, railY + 34, 14, '#141013');
-          pStepLine(ctx, mx + 66, my + 58, gripX, railY + 34, 10, '#2b2836');
-          pBox(ctx, gripX - 6, railY + 26, 12, 12, '#d9a077', '#141013');
-          ctx.fillStyle = '#E8D7B6';
-          ctx.font = 'bold 14px "JetBrains Mono", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('自由', mx + 42, my + 86);
-          for (let bar = 0; bar < 3; bar++) {
-            pRect(ctx, mx + 30 + bar * 8, my + 92, 4, 8, '#E8D7B6');
-          }
-          pStepLine(ctx, mx + 20, my + 50, mx + 64, my + 124, 6, '#4a3f35');
-          pBox(ctx, mx + 42, my + 114, 46, 44, '#6e5d4f', '#141013', '#8c7867', '#4a3e35');
-          pBox(ctx, mx + 46, my + 114, 38, 16, '#8c7867', '#141013');
-          pRect(ctx, mx + 62, my + 128, 6, 8, '#141013');
-          pBox(ctx, mx + 26, my + 18, 32, 26, '#d9a077', '#141013');
-          pBox(ctx, mx + 24, my + 8, 36, 22, '#1c1917', '#141013', '#332d29');
-        } else if (p.id === 'breno_vigia') {
-          // CABO BRENO (Vagão 01): Railway guard standing by left pole with peaked cap & brass badge
-          const bx = px;
-          const by = p.y + pBob;
-          pRect(ctx, bx + 8, floorY - 2, 60, 6, 'rgba(9, 7, 14, 0.55)');
-          pBox(ctx, bx + 14, floorY - 22, 24, 22, '#18181b', '#141013', '#3f3f46');
-          pBox(ctx, bx + 40, floorY - 22, 24, 22, '#18181b', '#141013', '#27272a');
-          pBox(ctx, bx + 16, by + 150, 22, 92, '#1e293b', '#141013', '#334155');
-          pBox(ctx, bx + 38, by + 150, 22, 92, '#172030', '#141013');
-          pBox(ctx, bx + 10, by + 50, 56, 104, '#1f2d3d', '#141013', '#334861', '#141e29');
-          pBox(ctx, bx + 12, by + 108, 52, 10, '#141013', '#141013', '#475569'); // utility belt
-          pRect(ctx, bx + 34, by + 110, 8, 6, '#E29A3C'); // belt buckle
-          pRect(ctx, bx + 46, by + 64, 8, 10, '#F59E0B'); // brass shield badge
-          pBox(ctx, bx + 52, by + 68, 28, 16, '#1f2d3d', '#141013', '#334861');
-          pBox(ctx, bx + 72, by + 66, 12, 12, '#c98a63', '#141013'); // hand gripping pole
-          pBox(ctx, bx + 22, by + 18, 30, 30, '#c98a63', '#141013', '#e0a37e');
-          pRect(ctx, bx + 42, by + 28, 6, 4, '#141013');
-          pBox(ctx, bx + 18, by + 6, 38, 14, '#172554', '#141013', '#1e3a8a'); // guard cap
-          pRect(ctx, bx + 38, by + 16, 22, 4, '#141013'); // peaked visor
-          pRect(ctx, bx + 36, by + 10, 8, 4, '#F59E0B'); // cap emblem
+          pBox(ctx, px + 38, py + 92, 6, floorY - (py + 92), '#D97706', '#141013', '#F59E0B');
         } else if (p.id === 'lucia_estafeta') {
-          // LÚCIA (Vagão 01): Express dock courier seated with goggles on forehead & parcel satchel
-          const lx = px;
-          const ly = p.y + pBob;
-          pRect(ctx, lx + 6, floorY - 2, 62, 6, 'rgba(9, 7, 14, 0.55)');
-          pBox(ctx, lx + 14, ly + 114, 22, 60, '#332d29', '#141013', '#4a413b');
-          pBox(ctx, lx + 38, ly + 114, 22, 60, '#26211e', '#141013');
-          pBox(ctx, lx + 12, floorY - 22, 22, 22, '#3d2518', '#141013', '#5c3824');
-          pBox(ctx, lx + 38, floorY - 22, 22, 22, '#3d2518', '#141013', '#5c3824');
-          pBox(ctx, lx + 10, ly + 48, 54, 68, '#6b3e26', '#141013', '#8c5335', '#472818');
-          pBox(ctx, lx + 18, ly + 82, 40, 28, '#d97706', '#141013', '#FEF3C7', '#92400E'); // express parcel on lap
-          pRect(ctx, lx + 34, ly + 82, 8, 28, '#50C8C2');
-          pBox(ctx, lx + 22, ly + 18, 28, 28, '#e0a37e', '#141013', '#f0be9d');
-          pRect(ctx, lx + 28, ly + 30, 4, 2, '#141013');
-          pRect(ctx, lx + 38, ly + 30, 4, 2, '#141013');
-          pBox(ctx, lx + 18, ly + 6, 36, 16, '#3b2316', '#141013', '#593622');
-          pBox(ctx, lx + 22, ly + 12, 12, 8, '#50C8C2', '#141013'); // courier goggles on forehead
-          pBox(ctx, lx + 36, ly + 12, 12, 8, '#50C8C2', '#141013');
+          pBox(ctx, px + 18, py + 84, 40, 26, '#D97706', '#141013', '#FEF3C7', '#92400E');
+          pRect(ctx, px + 34, py + 84, 8, 26, '#50C8C2');
         } else if (p.id === 'henrique_dessal') {
-          // HENRIQUE (Vagão 03): Desalinator engineer seated with teal insulated jacket & diagnostic tablet
-          const hx = px;
-          const hy = p.y + pBob;
-          pRect(ctx, hx + 6, floorY - 2, 66, 6, 'rgba(9, 7, 14, 0.55)');
-          pBox(ctx, hx + 12, hy + 116, 24, 62, '#2d3748', '#141013', '#4a5568');
-          pBox(ctx, hx + 42, hy + 116, 24, 62, '#1e293b', '#141013');
-          pBox(ctx, hx + 10, floorY - 22, 24, 22, '#1e1b24', '#141013', '#383242');
-          pBox(ctx, hx + 42, floorY - 22, 24, 22, '#1e1b24', '#141013', '#383242');
-          pBox(ctx, hx + 8, hy + 48, 62, 70, '#274447', '#141013', '#386166', '#192d2f');
-          pRect(ctx, hx + 14, hy + 60, 50, 4, '#50C8C2');
-          pBox(ctx, hx + 20, hy + 78, 38, 26, '#141820', '#141013', '#50C8C2'); // diagnostic clipboard
-          pStepLine(ctx, hx + 24, hy + 94, hx + 52, hy + 84, 2, '#7CC447');
-          pBox(ctx, hx + 24, hy + 16, 30, 30, '#dfb08c', '#141013', '#f0c8a8');
-          pRect(ctx, hx + 30, hy + 28, 6, 2, '#141013');
-          pRect(ctx, hx + 42, hy + 28, 6, 2, '#141013');
-          pBox(ctx, hx + 22, hy + 6, 34, 14, '#29221e', '#141013', '#453933');
+          pBox(ctx, px + 20, py + 82, 38, 24, '#141820', '#141013', '#50C8C2');
+          pStepLine(ctx, px + 24, py + 96, px + 52, py + 88, 2, '#7CC447');
         } else if (p.id === 'neusa_costureira') {
-          // DONA NEUSA (Vagão 03): Master canvas seamstress in burgundy shawl with canvas roll
-          const nx = px;
-          const ny = p.y + pBob;
-          pRect(ctx, nx + 6, floorY - 2, 66, 6, 'rgba(9, 7, 14, 0.55)');
-          pBox(ctx, nx + 14, ny + 116, 24, 60, '#2e2532', '#141013', '#433649');
-          pBox(ctx, nx + 40, ny + 116, 24, 60, '#221b26', '#141013');
-          pBox(ctx, nx + 12, floorY - 22, 22, 22, '#2b1e1a', '#141013', '#45312b');
-          pBox(ctx, nx + 42, floorY - 22, 22, 22, '#2b1e1a', '#141013', '#45312b');
-          pBox(ctx, nx + 8, ny + 48, 60, 70, '#592836', '#141013', '#7a384b', '#3b1923');
-          pBox(ctx, nx + 14, ny + 46, 48, 28, '#7a384b', '#141013', '#9e4b63'); // warm shawl
-          pBox(ctx, nx + 18, ny + 82, 42, 24, '#8c7355', '#141013', '#b0936e'); // heavy canvas backpack roll
-          pRect(ctx, nx + 34, ny + 82, 6, 24, '#E29A3C');
-          pBox(ctx, nx + 24, ny + 18, 28, 28, '#a86438', '#141013', '#c27849');
-          pRect(ctx, nx + 30, ny + 28, 4, 2, '#141013');
-          pRect(ctx, nx + 40, ny + 28, 4, 2, '#141013');
-          pPixelCircle(ctx, nx + 38, ny + 10, 12, '#cbd5e1', '#141013'); // silver bun
-          pBox(ctx, nx + 22, ny + 10, 32, 12, '#94a3b8', '#141013', '#cbd5e1');
+          pBox(ctx, px + 18, py + 84, 42, 22, '#8C7355', '#141013', '#B0936E');
+          pRect(ctx, px + 35, py + 84, 6, 22, '#E29A3C');
         }
 
         // Discreet Hover / Selection Highlight
@@ -1970,43 +1904,17 @@ export const TrainCarriageScene: React.FC<TrainCarriageSceneProps> = ({
       {
         const dBaseX = curCar === 1 ? 520 : curCar === 3 ? 384 : 388;
         const dx = dBaseX + cxOff;
-        const dy = floorY - 246 + snap(Math.sin(time * 3.0) * 1.5);
-        pRect(ctx, dx + 6, floorY - 2, 68, 8, 'rgba(9, 7, 14, 0.65)');
-
-        pBox(ctx, dx + 14, floorY - 20, 26, 20, '#e2e8f0', '#141013', '#ffffff', '#64748b');
-        pRect(ctx, dx + 18, floorY - 14, 14, 6, '#1c1924');
-        pBox(ctx, dx + 42, floorY - 20, 28, 20, '#cbd5e1', '#141013', '#e2e8f0', '#475569');
-        pRect(ctx, dx + 48, floorY - 14, 14, 6, '#1c1924');
-
-        pBox(ctx, dx + 16, dy + 136, 24, 92, '#4d5d42', '#141013', '#617554', '#35402d');
-        pBox(ctx, dx + 40, dy + 136, 24, 92, '#3e4d35', '#141013', '#4d5d42', '#283322');
-        pBox(ctx, dx + 12, dy + 160, 12, 26, '#3e4d35', '#141013', '#617554');
-        pBox(ctx, dx + 56, dy + 160, 12, 26, '#35402d', '#141013', '#4d5d42');
-
-        pBox(ctx, dx + 4, dy + 108, 24, 38, '#5c341d', '#141013', '#7c482b', '#3b2010');
-
-        pBox(ctx, dx + 12, dy + 50, 56, 90, '#D97706', '#141013', '#F59E0B', '#92400E');
-        pRect(ctx, dx + 16, dy + 54, 18, 82, '#E29A3C');
-        pBox(ctx, dx + 38, dy + 50, 12, 88, '#1e2430', '#141013');
-        pBox(ctx, dx + 16, dy + 42, 42, 14, '#E29A3C', '#141013', '#FEF3C7', '#B45309');
-        pStepLine(ctx, dx + 48, dy + 52, dx + 14, dy + 114, 6, '#141013');
-        pStepLine(ctx, dx + 48, dy + 52, dx + 14, dy + 114, 4, '#5c341d');
-        pBox(ctx, dx + 14, dy + 58, 22, 54, '#E29A3C', '#141013', '#FEF3C7', '#B45309');
-        pBox(ctx, dx + 18, dy + 68, 10, 10, '#92400E', '#141013');
-        pStepLine(ctx, dx + 18, dy + 92, dx + 34, dy + 116, 14, '#141013');
-        pStepLine(ctx, dx + 18, dy + 92, dx + 34, dy + 116, 10, '#D97706');
-
-        pBox(ctx, dx + 24, dy + 16, 28, 30, '#eda067', '#141013', '#f5b787', '#c97b49');
-        if (!blinkNow) {
-          pRect(ctx, dx + 42, dy + 28, 4, 4, '#141013');
-        } else {
-          pRect(ctx, dx + 42, dy + 30, 4, 2, '#141013');
-        }
-        pRect(ctx, dx + 44, dy + 38, 4, 2, '#9c5230');
-        pBox(ctx, dx + 18, dy + 6, 36, 16, '#382119', '#141013', '#523225');
-        pBox(ctx, dx + 14, dy + 12, 14, 18, '#24140f', '#141013');
-        pBox(ctx, dx + 26, dy + 2, 18, 8, '#523225', '#141013');
-        pRect(ctx, dx + 48, dy + 10, 8, 6, '#382119');
+        const dBob = snap(Math.sin(time * 3.0) * 1.5);
+        drawUnifiedCharacter(ctx, deriveProfileFromPlayerAppearance(), {
+          x: dx + 38,
+          footY: floorY,
+          scale: 5.5,
+          pose: 'side_idle',
+          facing: 1,
+          frameIndex: idleFrame,
+          shadow: true,
+          bobY: dBob,
+        });
       }
 
       // =======================================================================
