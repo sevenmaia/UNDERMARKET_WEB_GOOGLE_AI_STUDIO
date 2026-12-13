@@ -104,7 +104,7 @@ export function ShopFrames({ layout, certificates, off }: Props) {
         {src ? <img src={src} alt={slots[active]} /> :
           <div className="box-empty">{active <= certificates ? 'Certificado de demonstração' : 'Espaço para certificado'}</div>}
         {active > 0 && <>
-          <p>PNG, JPG ou WebP de até 10 MB. A imagem fica neste navegador e aparece na oficina e na biblioteca.</p>
+          <p>PNG, JPG ou WebP de até 10 MB. A imagem fica salva neste navegador e aparece na oficina.</p>
           <input hidden ref={input} type="file" accept="image/png,image/jpeg,image/webp" onChange={e => {
             const file = e.target.files?.[0];
             e.target.value = '';

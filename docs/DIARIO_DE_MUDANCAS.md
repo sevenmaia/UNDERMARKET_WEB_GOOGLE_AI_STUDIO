@@ -1,5 +1,23 @@
 # Diário de Mudanças & Rastreio de Bugs — UNDERMARKET
 
+## [2026-12-13 00:18] — Biblioteca Visual Independente (NPCs 360° + Rosto + Assets) & Blindagem para Playtest
+- **Responsável:** Agente Mestre / Orquestrador
+- **Pedido:** Organizar a biblioteca de assets como um site independente (mostrando corpo inteiro dos NPCs em todos os lados + rosto, além de objetos, decorações da rua e fachadas de prédios e casas) e bloquear/remover do site de produção o acesso à biblioteca e ao código para envio seguro a testadores.
+- **O que foi mudado:**
+  - **Biblioteca Independente (`biblioteca.html`, `vite.library.config.ts`, `package.json`, `scripts/ABRIR_BIBLIOTECA.bat`, `src/library/*`):** criado portal isolado rodando via `npm run library` (fora do build de produção `dist/`):
+    - `src/library/NpcShowcaseTab.tsx`: estúdio 2D em tempo real usando `drawUnifiedCharacter` e `drawUnifiedCounterBust` para exibir **rosto/busto de balcão** + **corpo inteiro em todos os lados** (`Frente`, `Costas`, `Perfil Dir.`, `Perfil Esq.`, `Caminhada Dir./Esq.`, `Corrida`, `Cansado`, `Sentado`, `Silhuetas` e todas as poses de combate da Arena), com Play/Pause, zoom (`2x`–`5x`), fundo ajustável e laboratório de customização ao vivo (paleta, cabelo, chapéu, barba e acessórios) + exportação JSON;
+    - `src/library/libraryCatalog.ts` e `src/library/AssetGalleryTab.tsx`: galerias pesquisáveis com filtros, troca de estado/nível, dimensões reais, alinhamento proporcional de rua ao lado do Monumento e parecer salvo em `localStorage` para **Objetos de Inventário (106 + Monumento)**, **Decorações da Rua (10 props + Ref)**, **Fachadas D03 & Prédios/Casas D04 (22 itens incluindo 2 fundos parallax)** e **Mercados, Box 07 & Referências Locais (36 itens)**;
+    - `src/library/LibraryApp.tsx`, `src/library/library.css`, `src/library/main.tsx`.
+  - **Blindagem de Produção (`vite.config.ts`, `vercel.json`, `src/main.tsx`, `src/App.tsx`, `src/scenes/ShopFrames.tsx`, `.gitignore`):**
+    - `src/App.tsx`: removido do menu `Menu & Sistema` o link direto `<a href="/objetos_refino.html">`;
+    - `src/scenes/ShopFrames.tsx`: ajustada a frase do modal para não citar `"biblioteca"`;
+    - `src/main.tsx`: adicionado bloqueio leve em produção (`import.meta.env.PROD`) contra menu de contexto, arraste de mídia e atalhos de inspeção (`F12`, `Ctrl+Shift+I/J/C/K`, `Ctrl+U`, `Ctrl+S`), mantendo intactas as teclas de jogo e digitação;
+    - `vite.config.ts`: removido `box07.html` do build (entrada única `index.html`), desabilitado `sourcemap`, ativado `drop: ['console', 'debugger']` e `legalComments: 'none'`, e adicionado plugin `stripNonGameAssetsFromDist` (`closeBundle`) para apagar de `dist/` qualquer cópia de `objetos_refino.html`, `biblioteca.html`, `box07.html`, `preview.html`, `referencias/`, `sprites/referencias/`, `sprites/fachadas/README.md` e `*.map`;
+    - `vercel.json`: adicionados cabeçalhos `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow` e `Permissions-Policy`.
+- **Arquivos afetados:** `src/App.tsx`, `src/scenes/ShopFrames.tsx`, `src/main.tsx`, `vite.config.ts`, `vercel.json`, `.gitignore`, `package.json`, `biblioteca.html`, `vite.library.config.ts`, `scripts/ABRIR_BIBLIOTECA.bat`, `src/library/main.tsx`, `src/library/library.css`, `src/library/libraryCatalog.ts`, `src/library/NpcShowcaseTab.tsx`, `src/library/AssetGalleryTab.tsx`, `src/library/LibraryApp.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `cmd /c "npx tsc --noEmit && npm run build && npm run build:library"` aprovado com `0` erros (`1615` módulos no jogo, `1585` módulos na biblioteca); auditoria em `dist/` confirmou ausência de arquivos bloqueados/referências/sourcemaps e apenas `index-BjSk_LB_.js` em `dist/assets/`; biblioteca local validada com HTTP `200` em `http://localhost:3003/`; produção ao vivo em `https://undermarket-web.vercel.app/` retornou HTTP `200` na raiz com cabeçalhos de segurança e HTTP `404` nas rotas `/objetos_refino.html`, `/biblioteca.html`, `/box07.html`, `/referencias/personagem_base_poses_box07.png`, `/sprites/referencias/ref_garrafas.jpg` e `/sprites/fachadas/README.md`.
+- **Commit / Deploy:** Vercel Produção: https://undermarket-web.vercel.app (deploy `dpl_AfYEzjMUSeBGfVK2485Esz568WGY`) + GitHub `main`.
+
 ## [2026-12-12 23:53] — Padronização Visual Completa no Metrô, Arena de Boxe e Apartamento (Poses de Combate + Sentado)
 - **Responsável:** Agente Mestre / Orquestrador
 - **Pedido:** Estender o padrão corporal canônico `24×44` para o restante das cenas do jogo (Metrô, Arena de Boxe e Apartamento do Protagonista) com poses de combate e sentado.

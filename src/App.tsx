@@ -2161,24 +2161,6 @@ export function App() {
                   Menu &amp; Sistema
                 </span>
 
-                <a
-                  href="/objetos_refino.html"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="um-btn"
-                  style={{
-                    width: '100%',
-                    justifyContent: 'center',
-                    textDecoration: 'none',
-                    borderColor: '#E29A3C',
-                    color: '#FFD078',
-                  }}
-                  onClick={() => setShowSettingsMenu(false)}
-                >
-                  <span>📦</span>
-                  <span>Catálogo de Objetos (63 Itens)</span>
-                </a>
-
                 <button
                   type="button"
                   className="um-btn um-btn-primary"
