@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { QuickGuide } from './components/QuickGuide';
 import {
   Building2,
   ChevronDown,
@@ -57,6 +58,7 @@ import {
   type DialogueTopic,
 } from './data/dialogueData';
 import { StreetDialogueModal } from './components/StreetDialogueModal';
+import { MobileStreetControls } from './components/MobileStreetControls';
 import { PixelClientBust, PixelCounterItem, PixelPlayerAvatar, PixelPlayerPortrait } from './components/PixelSprites';
 import {
   getMasterVolume,
@@ -173,6 +175,8 @@ export function App() {
   const [bancadaMatIds, setBancadaMatIds] = useState<string[]>([]);
   const [showMap, setShowMap] = useState(false);
   const [activeStreetNpcId, setActiveStreetNpcId] = useState<string | null>(null);
+  const [nearbyStreetNpcId, setNearbyStreetNpcId] = useState<string | null>(null);
+  const [forceTouchControls, setForceTouchControls] = useState<boolean>(false);
   const [streetNpcNodeId, setStreetNpcNodeId] = useState<string>('lisa_root');
   const [client, setClientState] = useState<ClientEncounter | null>(null);
   const [arrivingClient, setArrivingClient] = useState<ClientEncounter | null>(null);
@@ -428,6 +432,7 @@ export function App() {
       onTrainPass: () => {
         playTrainPassAudio();
       },
+      onNearbyNpcChange: (npcId) => setNearbyStreetNpcId(npcId),
       onInteractStreetNpc: (npcId) => {
         const npc = STREET_NPCS.find((n) => n.id === npcId);
         if (npc) {
@@ -2195,6 +2200,20 @@ export function App() {
                   {state.blackoutActive ? '⚡ Desativar Apagão' : '⚡ Simular Apagão D03'}
                 </button>
 
+                <button
+                  type="button"
+                  className={`um-btn ${forceTouchControls ? 'um-btn-cyan' : ''}`}
+                  style={{ width: '100%', justifyContent: 'center' }}
+                  onClick={() => {
+                    const next = !forceTouchControls;
+                    setForceTouchControls(next);
+                    notify(next ? 'Controles touch exibidos na tela.' : 'Controles touch no modo automático (celular/tablet).');
+                    setShowSettingsMenu(false);
+                  }}
+                >
+                  {forceTouchControls ? '📱 Controles Touch: Visível' : '📱 Controles Touch: Auto'}
+                </button>
+
                 <div
                   style={{
                     display: 'flex',
@@ -2319,6 +2338,30 @@ export function App() {
             </button>
           </div>
         )}
+
+        <MobileStreetControls
+          visible={
+            activeDistrict === 3 &&
+            !inMainMenu &&
+            !activeLoc &&
+            !showMap &&
+            !showBackpackModal &&
+            !activeStreetNpcId &&
+            state.setupDone
+          }
+          forceShow={forceTouchControls}
+          onMoveChange={(dir, running) => engineRef.current?.setMoveInput(dir, running)}
+          onInteract={() => engineRef.current?.triggerInteract()}
+          interactLabel={
+            nearbyLoc
+              ? t.locationNames[nearbyLoc]
+              : nearbyStreetNpcId
+                ? (STREET_NPCS.find((n) => n.id === nearbyStreetNpcId)?.name ?? 'Conversar')
+                : null
+          }
+          interactKind={nearbyLoc ? 'location' : nearbyStreetNpcId ? 'npc' : null}
+          tired={state.tired}
+        />
 
         {/* First-run Player Name & Inherited Shop Setup (Lore Confirmado) */}
         {!state.setupDone && (
@@ -4841,6 +4884,7 @@ export function App() {
             supplies={state.supplies}
             playerName={state.playerName}
             spawnAt={d04SpawnAt}
+            forceTouchControls={forceTouchControls}
             onEnterTrainToD03={() => {
               setActiveDistrict(3);
               setActiveLoc('estacao_trem');
@@ -5206,6 +5250,7 @@ export function App() {
           <span className="um-kbd">Shift</span> <span className="um-kbd">E</span>
         </div>
       </footer>
+      {!inMainMenu && state.setupDone && <QuickGuide />}
     </div>
   );
 }

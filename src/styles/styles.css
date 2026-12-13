@@ -33,6 +33,7 @@ body,
   background: var(--bg-void);
   color: var(--text-main);
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 button:focus-visible,
@@ -4033,6 +4034,176 @@ canvas:focus {
 .um-pc-loan-progress-fill.overdue {
   background: linear-gradient(90deg, #e29a3c, #d9534f);
 }
+
+/* ============================================================
+   MOBILE / TOUCH STREET CONTROLS & RESPONSIVE TOPBAR POLISH
+   ============================================================ */
+
+.um-stage,
+.um-canvas,
+.um-train-viewport {
+  touch-action: manipulation;
+}
+
+.um-touch-controls {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 36;
+  user-select: none;
+}
+
+.um-touch-dpad,
+.um-touch-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.um-touch-actions {
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.um-touch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 2px solid #594b63;
+  border-radius: 6px;
+  background: rgba(18, 14, 26, 0.84);
+  color: #f4ebd8;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(4px);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.um-touch-dir {
+  width: 58px;
+  height: 58px;
+  padding: 0;
+}
+
+.um-touch-dir.is-pressed {
+  transform: scale(0.95);
+  border-color: var(--accent-amber);
+  background: rgba(226, 154, 60, 0.28);
+  color: #fef3c7;
+}
+
+.um-touch-run {
+  min-width: 108px;
+  height: 40px;
+  padding: 0 12px;
+}
+
+.um-touch-run.is-active {
+  border-color: var(--accent-amber);
+  background: rgba(226, 154, 60, 0.26);
+  color: #fde68a;
+}
+
+.um-touch-run.is-tired {
+  opacity: 0.65;
+  border-color: var(--accent-danger);
+}
+
+.um-touch-interact {
+  min-height: 44px;
+  max-width: min(230px, 56vw);
+  padding: 6px 12px;
+  text-align: left;
+  line-height: 1.2;
+}
+
+.um-touch-interact span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.um-touch-interact.is-location {
+  border-color: var(--accent-amber);
+  background: rgba(226, 154, 60, 0.92);
+  color: #17131e;
+}
+
+.um-touch-interact.is-npc {
+  border-color: var(--accent-cyan);
+  background: rgba(20, 42, 48, 0.94);
+  color: #a5f3fc;
+}
+
+@media (max-width: 860px) {
+  .um-topbar {
+    flex-wrap: wrap;
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  .um-hud-strip {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+
+  .um-hud-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .um-hud-pill {
+    padding: 3px 8px;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  .um-d04-header {
+    height: auto !important;
+    min-height: 44px;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 10px !important;
+  }
+
+  .um-d04-kbd-hint {
+    display: none !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .um-touch-dir {
+    width: 52px;
+    height: 52px;
+  }
+
+  .um-enter-banner {
+    width: calc(100% - 20px);
+    justify-content: space-between;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+}
+
 
 
 

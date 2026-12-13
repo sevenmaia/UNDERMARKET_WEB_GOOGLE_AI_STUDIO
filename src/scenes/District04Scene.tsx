@@ -22,6 +22,7 @@ import { DISTRICT_04_NPCS } from '../data/district04NpcsData';
 import type { District04NpcProfile, District04NpcChoice } from '../data/district04NpcsData';
 import { parseDialogueSegments } from '../data/dialogueData';
 import { PixelDialoguePortrait, PixelPlayerPortrait } from '../components/PixelSprites';
+import { MobileStreetControls } from '../components/MobileStreetControls';
 import { PlayerHomeScene } from './PlayerHomeScene';
 import { playCoinChime, playDoorEnter, playErrorBuzz, playStepClick } from '../engine/sfx';
 
@@ -42,6 +43,7 @@ export interface District04SceneProps {
   onUpdateMoney: (delta: number) => void;
   onRestoreStamina: (amount: number) => void;
   onNotify: (msg: string) => void;
+  forceTouchControls?: boolean;
 }
 
 const WORLD_WIDTH = 5440;
@@ -271,6 +273,7 @@ export const District04Scene: React.FC<District04SceneProps> = ({
   onUpdateMoney,
   onRestoreStamina,
   onNotify,
+  forceTouchControls = false,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [showHomeScene, setShowHomeScene] = useState<boolean>(false);
@@ -297,6 +300,7 @@ export const District04Scene: React.FC<District04SceneProps> = ({
   });
   const camXRef = useRef<number>(0);
   const keysRef = useRef({ left: false, right: false, shift: false });
+  const touchInputRef = useRef<{ dir: -1 | 0 | 1; run: boolean }>({ dir: 0, run: false });
   const npcsRuntimeRef = useRef(
     DISTRICT_04_NPCS.map((n) => {
       const override = NPC_ALIGNED_POSITIONS[n.id];
@@ -314,7 +318,12 @@ export const District04Scene: React.FC<District04SceneProps> = ({
   );
   const pausedRef = useRef<boolean>(false);
   useEffect(() => {
-    pausedRef.current = Boolean(showHomeScene || activeModal || selectedNpc);
+    const isPaused = Boolean(showHomeScene || activeModal || selectedNpc);
+    pausedRef.current = isPaused;
+    if (isPaused) {
+      keysRef.current = { left: false, right: false, shift: false };
+      touchInputRef.current = { dir: 0, run: false };
+    }
   }, [showHomeScene, activeModal, selectedNpc]);
 
   const openLocation = (loc: D04Location) => {
@@ -334,6 +343,20 @@ export const District04Scene: React.FC<District04SceneProps> = ({
     setCulturalStory(null);
     setBarRumor(null);
     setActiveModal(loc.id);
+  };
+
+  const triggerD04Interact = () => {
+    if (pausedRef.current) return;
+    const px = playerRef.current.x;
+    const closeNpc = npcsRuntimeRef.current.find((n) => Math.abs(n.curX - px) < 58);
+    const closeLoc = D04_LOCATIONS.find((l) => px >= l.x - 16 && px <= l.x + l.width + 16);
+    if (closeNpc && (!closeLoc || Math.abs(closeNpc.curX - px) < 42)) {
+      playStepClick();
+      setSelectedNpc(closeNpc);
+      setDialogueReply(null);
+    } else if (closeLoc) {
+      openLocation(closeLoc);
+    }
   };
 
   // Keyboard controls (A/D, Arrows, Shift, E, Escape)
@@ -360,16 +383,7 @@ export const District04Scene: React.FC<District04SceneProps> = ({
       if (e.key === 'Shift') keysRef.current.shift = true;
       if (k === 'e') {
         e.preventDefault();
-        const px = playerRef.current.x;
-        const closeNpc = npcsRuntimeRef.current.find((n) => Math.abs(n.curX - px) < 58);
-        const closeLoc = D04_LOCATIONS.find((l) => px >= l.x - 16 && px <= l.x + l.width + 16);
-        if (closeNpc && (!closeLoc || Math.abs(closeNpc.curX - px) < 42)) {
-          playStepClick();
-          setSelectedNpc(closeNpc);
-          setDialogueReply(null);
-        } else if (closeLoc) {
-          openLocation(closeLoc);
-        }
+        triggerD04Interact();
       }
     };
 
@@ -1476,14 +1490,17 @@ export const District04Scene: React.FC<District04SceneProps> = ({
       const pl = playerRef.current;
       if (!pausedRef.current) {
         const k = keysRef.current;
-        const moveDir = (k.right ? 1 : 0) - (k.left ? 1 : 0);
+        const t = touchInputRef.current;
+        const keyDir = (k.right ? 1 : 0) - (k.left ? 1 : 0);
+        const moveDir = keyDir !== 0 ? keyDir : t.dir;
+        const running = k.shift || t.run;
         if (moveDir !== 0) {
           pl.facing = moveDir;
-          const speed = k.shift ? 285 : 175;
+          const speed = running ? 285 : 175;
           pl.vx = moveDir * speed;
           pl.x = Math.max(80, Math.min(WORLD_WIDTH - 80, pl.x + pl.vx * dt));
-          pl.state = k.shift ? 'run' : 'walk';
-          pl.frameTimer += dt * (k.shift ? 18 : 12);
+          pl.state = running ? 'run' : 'walk';
+          pl.frameTimer += dt * (running ? 18 : 12);
           if (pl.frameTimer >= 1) {
             pl.frame = (pl.frame + 1) % 16;
             pl.frameTimer = 0;
@@ -1641,6 +1658,7 @@ export const District04Scene: React.FC<District04SceneProps> = ({
     >
       {/* COMPACT TOP HUD BAR */}
       <header
+        className="um-d04-header"
         style={{
           height: 46,
           background: 'rgba(15, 13, 22, 0.96)',
@@ -1655,7 +1673,7 @@ export const District04Scene: React.FC<District04SceneProps> = ({
           flexShrink: 0,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <span style={{ fontFamily: '"Pixelify Sans", monospace', fontSize: 15, fontWeight: 700, color: '#f05d4e' }}>
             DISTRITO 04 · CONVIVÊNCIA E MORADIAS
           </span>
@@ -1685,7 +1703,7 @@ export const District04Scene: React.FC<District04SceneProps> = ({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 10, color: '#94a3b8', marginRight: 6 }}>
+          <span className="um-d04-kbd-hint" style={{ fontSize: 10, color: '#94a3b8', marginRight: 6 }}>
             [A/D] Andar · [Shift] Correr · [E] Entrar/Falar
           </span>
           <button type="button" className="um-train-action-btn um-train-btn-secondary" onClick={onOpenMap}>
@@ -1700,12 +1718,44 @@ export const District04Scene: React.FC<District04SceneProps> = ({
       </header>
 
       {/* FULLSCREEN EXPLORABLE CANVAS */}
-      <div style={{ position: 'relative', flex: 1, overflow: 'hidden' }}>
+      <div style={{ position: 'relative', flex: 1, overflow: 'hidden', touchAction: 'manipulation' }}>
         <canvas
           ref={canvasRef}
           onClick={handleCanvasClick}
-          style={{ width: '100%', height: '100%', display: 'block', imageRendering: 'pixelated', cursor: 'pointer' }}
+          style={{ width: '100%', height: '100%', display: 'block', imageRendering: 'pixelated', cursor: 'pointer', touchAction: 'manipulation' }}
         />
+
+        {(() => {
+          const npcRuntime = nearbyNpc ? npcsRuntimeRef.current.find((n) => n.id === nearbyNpc.id) : null;
+          const prioritizeNpc = Boolean(
+            npcRuntime && (!nearbyLoc || Math.abs(npcRuntime.curX - playerRef.current.x) < 42)
+          );
+          const interactLabel = prioritizeNpc
+            ? (nearbyNpc?.name ?? null)
+            : nearbyLoc
+              ? nearbyLoc.sign
+              : (nearbyNpc?.name ?? null);
+          const interactKind = prioritizeNpc
+            ? ('npc' as const)
+            : nearbyLoc
+              ? ('location' as const)
+              : nearbyNpc
+                ? ('npc' as const)
+                : null;
+          return (
+            <MobileStreetControls
+              visible={!showHomeScene && !activeModal && !selectedNpc}
+              forceShow={forceTouchControls}
+              onMoveChange={(dir, running) => {
+                touchInputRef.current = { dir, run: running };
+              }}
+              onInteract={triggerD04Interact}
+              interactLabel={interactLabel}
+              interactKind={interactKind}
+              tired={false}
+            />
+          );
+        })()}
 
         {/* SERVICE MODALS (Padaria, Consultório, Cinema/Teatro, Bar Familiar) */}
         {activeModal && (

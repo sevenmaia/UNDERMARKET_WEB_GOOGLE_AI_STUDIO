@@ -1,5 +1,31 @@
 # Diário de Mudanças & Rastreio de Bugs — UNDERMARKET
 
+## [2026-12-13 00:48] — Elevador Diegético (Painel na Parede + Cartazes + Silhuetas na Porta) & Controles Touch Mobile
+- **Responsável:** Agente Mestre / Orquestrador
+- **Pedido:** Remover a barra inferior de informações/botões do Elevador, colocar painel de andares em uma parede, cartazes e informações na outra parede, silhuetas de pessoas andando na rua através da porta do elevador até o fechamento da porta, e adaptar controles por toque para caminhar na rua no mobile.
+- **O que foi mudado:**
+  - `src/scenes/ElevatorScene.tsx`:
+    - Removida toda a barra inferior HTML (`.um-train-dock-bar`);
+    - Adicionado painel tátil diegético na parede esquerda (`ANDARES D1–D7` + botão `SAIR`, acima do corrimão e do Seu Arnaldo) com LEDs de andar atual/destino/acesso e hit-testing preciso com `object-fit: contain`;
+    - Adicionados na parede direita 3 quadros/cartazes interativos: `MAPA D1–D7` (abre o mapa geral), `AVISOS & REDE` (exibe/alterna boatos do poço) e `NORMAS / POÇO N-S` (exibe capacidade e regras);
+    - Adicionadas silhuetas em 2 camadas (`lobbyWalkers` via `drawUnifiedCharacter` com `silhouetteOnly: true`) caminhando pela rua através da abertura da porta e cobertas progressivamente pelas grades pantográficas até o fechamento total, além de clique direto na abertura da porta para desembarcar em D03/D04;
+    - Hover/seleção movidos para refs para nunca reiniciar o loop de animação ao mover o mouse.
+  - `src/components/MobileStreetControls.tsx`, `src/engine/engine.js`, `src/engine/engine.d.ts`, `src/scenes/District04Scene.tsx`, `src/App.tsx`:
+    - Expostos `setMoveInput(dir, run)` e `triggerInteract()` no motor do D03 (com zeramento seguro em `setPaused`), integrados também no loop do D04;
+    - Criado `MobileStreetControls` com botões táteis multi-touch (`◀`, `▶`, toggle `CORRER` e botão contextual `ENTRAR / FALAR`), exibição automática em telas touch/mobile e toggle opcional `📱 Controles Touch: Auto/Visível` em `Menu & Sistema` do `App.tsx`;
+  - `index.html` e `src/styles/styles.css`: viewport touch (`viewport-fit=cover`), `overscroll-behavior: none`, `touch-action: manipulation`, classes `.um-touch-*` e ajustes responsivos na topbar (`.um-topbar`, `.um-hud-strip`, `.um-d04-header`).
+- **Arquivos afetados:** `src/scenes/ElevatorScene.tsx`, `src/components/MobileStreetControls.tsx`, `src/engine/engine.js`, `src/engine/engine.d.ts`, `src/scenes/District04Scene.tsx`, `src/App.tsx`, `index.html`, `src/styles/styles.css`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `cmd /c "npx tsc --noEmit && npm run build"` aprovado com `0` erros (`1618` módulos); auditoria de `dist/` confirmou ausência de biblioteca/referências; produção ao vivo em `https://undermarket-web.vercel.app/` validada com HTTP `200` (bundle `index-Dc-W6Gcj.js`) e `404` em `/objetos_refino.html` e `/biblioteca.html`.
+- **Commit / Deploy:** Vercel Produção: https://undermarket-web.vercel.app (deploy `dpl_3d2xBPGSnKSoHe5tsxnh2BdEaKkw`) + GitHub `main`.
+
+## [2026-12-13 00:35] — Guia rápido responsivo
+- **Responsável:** Codex
+- **Pedido:** Adicionar tutorial simples, adaptado ao navegador de celular e independente das mecânicas.
+- **O que foi mudado:** Botão Guia após configuração inicial, com seis etapas sobre loja, clientes, ferramentas, estoque, exploração e encerramento do dia. Painel responsivo, controles de toque de 44px, navegação por etapas e fechamento por Escape. Sem alterações no save ou nas regras de jogo; a partida continua durante a consulta.
+- **Arquivos afetados:** `src/components/QuickGuide.tsx`, `src/components/quickGuide.css`, `src/App.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** TypeScript e build executados; servidor Vite iniciado em localhost:3004 (portas 3000–3003 ocupadas). Verificação visual em dispositivo físico não realizada.
+- **Commit / Deploy:** Não realizados.
+
 ## [2026-12-13 00:18] — Biblioteca Visual Independente (NPCs 360° + Rosto + Assets) & Blindagem para Playtest
 - **Responsável:** Agente Mestre / Orquestrador
 - **Pedido:** Organizar a biblioteca de assets como um site independente (mostrando corpo inteiro dos NPCs em todos os lados + rosto, além de objetos, decorações da rua e fachadas de prédios e casas) e bloquear/remover do site de produção o acesso à biblioteca e ao código para envio seguro a testadores.

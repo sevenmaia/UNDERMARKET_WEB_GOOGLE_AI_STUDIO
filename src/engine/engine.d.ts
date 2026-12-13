@@ -18,6 +18,8 @@ export interface DistrictEngineHandle {
   destroy: () => void;
   teleportTo: (locationId: LocationId) => void;
   setPaused: (paused: boolean) => void;
+  setMoveInput: (dir: -1 | 0 | 1, run?: boolean) => void;
+  triggerInteract: () => void;
   setStaminaState: (stamina: number, tired: boolean) => void;
   setShopSign: (name: string) => void;
 }

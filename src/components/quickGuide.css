@@ -1,0 +1,7 @@
+.um-guide{position:fixed;right:12px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:1200;font-family:Consolas,monospace;color:#e8d7b6;max-width:calc(100vw - 24px)}
+.um-guide button{min-height:44px;min-width:44px;padding:8px 14px;border:1px solid #8a6946;background:#241f2c;color:#e8d7b6;cursor:pointer;font:inherit;touch-action:manipulation}
+.um-guide button:focus-visible{outline:2px solid #57c8c5;outline-offset:3px}.um-guide button:disabled{opacity:.4;cursor:default}
+.um-guide-launch{float:right;box-shadow:0 3px 12px #0009}
+.um-guide-card{clear:both;width:360px;max-width:calc(100vw - 24px);max-height:65dvh;overflow:auto;padding:16px;background:#17131ef5;border:2px solid #8a6946;box-shadow:0 8px 24px #000b}
+.um-guide-card header{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#57c8c5;font-size:11px}.um-guide-card h2{font-size:18px;margin:12px 0;color:#e29a3c}.um-guide-card p{font-size:14px;line-height:1.6;margin:0 0 14px}.um-guide-card small{display:block;font-size:11px;color:#b0a392;line-height:1.5}.um-guide-card nav{display:flex;justify-content:space-between;gap:12px;margin-top:16px}
+@media(max-width:600px){.um-guide{right:8px;bottom:calc(72px + env(safe-area-inset-bottom))}.um-guide-card{width:calc(100vw - 16px);max-width:calc(100vw - 16px);padding:12px;max-height:60dvh}}

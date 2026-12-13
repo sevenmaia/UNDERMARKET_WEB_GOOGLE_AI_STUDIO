@@ -209,6 +209,8 @@ export function createDistrictEngine(canvas, callbacks) {
       destroy: () => {},
       teleportTo: () => {},
       setPaused: () => {},
+      setMoveInput: () => {},
+      triggerInteract: () => {},
       setStaminaState: () => {},
       setShopSign: () => {},
     };
@@ -253,6 +255,10 @@ export function createDistrictEngine(canvas, callbacks) {
     left: false,
     right: false,
     shift: false,
+  };
+  const touchInput = {
+    dir: 0,
+    run: false,
   };
 
   // Start centered in front of Sua Loja (x = 1104 + 252/2 = 1230)
@@ -369,6 +375,21 @@ export function createDistrictEngine(canvas, callbacks) {
     return { w: vw, h: vh };
   }
 
+  function triggerInteract() {
+    if (paused || menuMode) return false;
+    // 1. Prioridade máxima: se o jogador estiver em frente a uma loja/elevador, SEMPRE ENTRA PRIMEIRO!
+    if (nearbyLocationId) {
+      callbacks.onEnterLocation?.(nearbyLocationId);
+      return true;
+    }
+    // 2. Se NÃO estiver na frente de uma porta, interage com o NPC de rua
+    if (nearbyStreetNpcId) {
+      callbacks.onInteractStreetNpc?.(nearbyStreetNpcId);
+      return true;
+    }
+    return false;
+  }
+
   function handleKeyDown(e) {
     if (paused || menuMode) return;
     const tag = (e.target && e.target.tagName) || '';
@@ -379,16 +400,7 @@ export function createDistrictEngine(canvas, callbacks) {
     if (code === 'KeyD' || code === 'ArrowRight') keys.right = true;
     if (code === 'ShiftLeft' || code === 'ShiftRight') keys.shift = true;
     if (code === 'KeyE') {
-      // 1. Prioridade máxima: se o jogador estiver em frente a uma loja/elevador, SEMPRE ENTRA PRIMEIRO!
-      if (nearbyLocationId) {
-        callbacks.onEnterLocation?.(nearbyLocationId);
-        return;
-      }
-      // 2. Se NÃO estiver na frente de uma porta, interage com o NPC de rua
-      if (nearbyStreetNpcId) {
-        callbacks.onInteractStreetNpc?.(nearbyStreetNpcId);
-        return;
-      }
+      triggerInteract();
     }
   }
 
@@ -1965,8 +1977,9 @@ export function createDistrictEngine(canvas, callbacks) {
 
     if (paused) return;
 
-    const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-    const wantsRun = keys.shift && moveDir !== 0 && !player.tired && player.stamina > 2;
+    const keyDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const moveDir = keyDir !== 0 ? keyDir : touchInput.dir;
+    const wantsRun = (keys.shift || touchInput.run) && moveDir !== 0 && !player.tired && player.stamina > 2;
 
     if (wantsRun) {
       player.stamina = Math.max(0, player.stamina - 28 * dt);
@@ -3413,7 +3426,21 @@ export function createDistrictEngine(canvas, callbacks) {
         keys.left = false;
         keys.right = false;
         keys.shift = false;
+        touchInput.dir = 0;
+        touchInput.run = false;
       }
+    },
+    setMoveInput(dir, run = false) {
+      if (paused || menuMode) {
+        touchInput.dir = 0;
+        touchInput.run = false;
+        return;
+      }
+      touchInput.dir = dir > 0 ? 1 : dir < 0 ? -1 : 0;
+      touchInput.run = Boolean(run);
+    },
+    triggerInteract() {
+      triggerInteract();
     },
     setStaminaState(stamina, tired) {
       player.stamina = Math.max(0, Math.min(player.maxStamina, stamina));

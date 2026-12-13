@@ -1,15 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Map,
   X,
-  ArrowUp,
-  ArrowDown,
   ChevronRight,
   Info,
-  Volume2,
   Sparkles,
-  LogOut,
-  Home,
   Lock,
 } from 'lucide-react';
 import { playDoorEnter, playErrorBuzz, playStepClick } from '../engine/sfx';
@@ -487,6 +481,113 @@ function playElevatorDing() {
   }
 }
 
+type ElevatorHoverTarget =
+  | `floor_${number}`
+  | 'exit_btn'
+  | 'map_poster'
+  | 'info_board'
+  | 'safety_poster'
+  | 'doorway'
+  | `npc:${string}`;
+
+interface ElevatorRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+interface ElevatorHotspots {
+  winX: number;
+  winY: number;
+  winW: number;
+  winH: number;
+  floorY: number;
+  leftPanel: ElevatorRect;
+  floorButtons: Array<{ floorNum: number; id: `floor_${number}` } & ElevatorRect>;
+  exitButton: { id: 'exit_btn' } & ElevatorRect;
+  doorway: { id: 'doorway' } & ElevatorRect;
+  mapPoster: { id: 'map_poster' } & ElevatorRect;
+  infoBoard: { id: 'info_board' } & ElevatorRect;
+  safetyPoster: { id: 'safety_poster'; compact: boolean } & ElevatorRect;
+}
+
+function getElevatorHotspots(W: number, cxOff: number): ElevatorHotspots {
+  const winX = cxOff + 236;
+  const winY = 124;
+  const winW = 552;
+  const winH = 340;
+  const floorY = 468;
+
+  // Left wall elevator floor panel (above Seu Arnaldo's cap y=323 and lever y=312)
+  const panelW = 192;
+  const panelH = 166;
+  const panelX = snap(Math.max(12, winX - 210));
+  const panelY = 140;
+
+  const btnW = 80;
+  const btnH = 27;
+  const startX = panelX + 11;
+  const startY = panelY + 30;
+  const colGap = 10;
+  const rowGap = 6;
+
+  const floorButtons: ElevatorHotspots['floorButtons'] = [];
+  for (let i = 0; i < 7; i += 1) {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const floorNum = i + 1;
+    floorButtons.push({
+      id: `floor_${floorNum}`,
+      floorNum,
+      x: startX + col * (btnW + colGap),
+      y: startY + row * (btnH + rowGap),
+      w: btnW,
+      h: btnH,
+    });
+  }
+
+  const exitButton: ElevatorHotspots['exitButton'] = {
+    id: 'exit_btn',
+    x: startX + (btnW + colGap),
+    y: startY + 3 * (btnH + rowGap),
+    w: btnW,
+    h: btnH,
+  };
+
+  // Right wall posters & notice board (above handrail railY=342 and passengers)
+  const rightStart = winX + winW + 24;
+  const availRight = Math.max(194, W - rightStart - 16);
+  const wideRight = availRight >= 292;
+
+  const mapPoster: ElevatorHotspots['mapPoster'] = wideRight
+    ? { id: 'map_poster', x: snap(rightStart), y: 142, w: 92, h: 152 }
+    : { id: 'map_poster', x: snap(rightStart), y: 140, w: 88, h: 138 };
+
+  const infoBoard: ElevatorHotspots['infoBoard'] = wideRight
+    ? { id: 'info_board', x: snap(rightStart + 102), y: 142, w: 98, h: 152 }
+    : { id: 'info_board', x: snap(rightStart + 96), y: 140, w: 92, h: 138 };
+
+  const safetyPoster: ElevatorHotspots['safetyPoster'] = wideRight
+    ? { id: 'safety_poster', compact: false, x: snap(rightStart + 210), y: 142, w: 84, h: 152 }
+    : { id: 'safety_poster', compact: true, x: snap(rightStart), y: 284, w: 188, h: 24 };
+
+  return {
+    winX,
+    winY,
+    winW,
+    winH,
+    floorY,
+    leftPanel: { x: panelX, y: panelY, w: panelW, h: panelH },
+    floorButtons,
+    exitButton,
+    doorway: { id: 'doorway', x: winX + 28, y: winY + 12, w: winW - 56, h: winH - 16 },
+    mapPoster,
+    infoBoard,
+    safetyPoster,
+  };
+}
+
 // ============================================================================
 // MAIN ELEVATOR SCENE COMPONENT
 // ============================================================================
@@ -518,11 +619,16 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
   const [phase, setPhase] = useState<ElevatorPhase>('docked');
   const [selectedNpc, setSelectedNpc] = useState<ElevatorPassenger | null>(null);
   const [dialogueReply, setDialogueReply] = useState<string | null>(null);
-  const [hoveredNpcId, setHoveredNpcId] = useState<string | null>(null);
+  const [hoveredTarget, setHoveredTarget] = useState<ElevatorHoverTarget | null>(null);
   const [npcTrust, setNpcTrust] = useState<Record<string, number>>({});
   const [showRumor, setShowRumor] = useState<boolean>(false);
   const [rumorIndex, setRumorIndex] = useState<number>(0);
   const [showHomeFallback, setShowHomeFallback] = useState<boolean>(false);
+
+  const hoveredTargetRef = useRef<ElevatorHoverTarget | null>(null);
+  hoveredTargetRef.current = hoveredTarget;
+  const selectedNpcRef = useRef<ElevatorPassenger | null>(null);
+  selectedNpcRef.current = selectedNpc;
 
   // Continuous physics state stored in ref for 60fps canvas rendering
   const physRef = useRef<{
@@ -681,6 +787,26 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
       speedMul: 0.9 + (i % 4) * 0.25,
     }));
 
+    // Street silhouettes walking across the exterior corridor visible through the open doorway
+    const lobbyWalkers: Array<{
+      x: number;
+      dir: 1 | -1;
+      speed: number;
+      layer: 0 | 1;
+      phaseOffset: number;
+      hatStyle: UnifiedCharacterProfile['hatStyle'];
+      hairStyle: UnifiedCharacterProfile['hairStyle'];
+      hasSatchel?: boolean;
+      hasBackpack?: boolean;
+    }> = [
+      { x: 310, dir: 1, speed: 34, layer: 0, phaseOffset: 0.2, hatStyle: 'cap', hairStyle: 'short' },
+      { x: 520, dir: -1, speed: 42, layer: 1, phaseOffset: 1.5, hatStyle: 'none', hairStyle: 'bun', hasSatchel: true },
+      { x: 660, dir: -1, speed: 29, layer: 0, phaseOffset: 2.3, hatStyle: 'beanie', hairStyle: 'short', hasBackpack: true },
+      { x: 430, dir: 1, speed: 50, layer: 1, phaseOffset: 0.9, hatStyle: 'none', hairStyle: 'quiff' },
+      { x: 760, dir: -1, speed: 38, layer: 0, phaseOffset: 3.1, hatStyle: 'none', hairStyle: 'long' },
+      { x: 250, dir: 1, speed: 46, layer: 1, phaseOffset: 2.7, hatStyle: 'cap', hairStyle: 'short', hasSatchel: true },
+    ];
+
     // Slender Gustavo Viselner full-body passenger renderer (1:5.5 proportion, ZERO boxy blocks!)
     const drawViselnerFigure = (
       cx: number,
@@ -831,11 +957,15 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
       ctx.imageSmoothingEnabled = false;
       ctx.translate(vibX, vibY);
 
-      const winX = cxOff + 236;
-      const winY = 124;
-      const winW = 552;
-      const winH = 340;
-      const floorY = 468;
+      const hotspots = getElevatorHotspots(W, cxOff);
+      const { winX, winY, winW, winH, floorY, leftPanel, floorButtons, exitButton, mapPoster, infoBoard, safetyPoster } = hotspots;
+
+      // Update exterior street silhouettes walking past the doorway corridor
+      for (const w of lobbyWalkers) {
+        w.x += w.dir * w.speed * dt;
+        if (w.dir > 0 && w.x > 840) w.x = 180;
+        if (w.dir < 0 && w.x < 180) w.x = 840;
+      }
 
       // =====================================================================
       // 1. VERTICAL CAVERN SHAFT (3-LAYER PARALLAX) & DISTRICT LOBBY VIEW
@@ -848,6 +978,11 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
       ctx.clip();
 
       const curSpec = DISTRICTS[Math.max(0, Math.min(6, Math.round(phys.floorFloat) - 1))];
+      const closedSpan = winW / 2;
+      const gateW = Math.max(26, snap(closedSpan * (1 - phys.doorOpen * 0.88)));
+      const openLeft = winX + gateW;
+      const openRight = winX + winW - gateW;
+      const openSpan = openRight - openLeft;
 
       // LAYER 1 (FAR): Cavern basalt rock wall, steam pipes & distant lights
       const farOff = ((phys.shaftScroll * 0.35) % 160 + 160) % 160;
@@ -857,11 +992,9 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
         pRect(ctx, winX, y, winW, 6, '#151a26');
         pRect(ctx, winX + 44, y + 18, 22, 12, '#1a2232');
         pRect(ctx, winX + winW - 76, y + 26, 26, 12, '#1a2232');
-        // Distant tunnel amber / cyan cavern beacon
         pRect(ctx, winX + 52, y + 22, 6, 4, '#b45309');
         pRect(ctx, winX + winW - 66, y + 30, 6, 4, '#0891b2');
       }
-      // Vertical distant pipes
       pRect(ctx, winX + 94, winY, 14, winH, '#1a1d28');
       pRect(ctx, winX + winW - 112, winY, 16, winH, '#1a1d28');
 
@@ -876,7 +1009,6 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
         pStepLine(ctx, winX + winW - 16, y + 10, winX + winW - 124, y + 170, 4, '#242b3c');
       }
 
-      // Giant steel counterweight rushing in the OPPOSITE direction during transit
       if (isMoving) {
         const cwY = winY + (((phys.counterweightY % (winH + 260)) + (winH + 260)) % (winH + 260)) - 130;
         pBox(ctx, winX + winW - 96, cwY, 54, 128, '#2d3546', OUT, '#4b5873', '#171c26');
@@ -886,64 +1018,133 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
         pRect(ctx, winX + winW - 72, winY, 4, Math.max(0, cwY - winY), '#64748b');
       }
 
-      // Floor level plaques (D1..D7) scrolling past in exact sync with floorFloat!
+      // Floor level lobbies (D1..D7) with street silhouettes walking outside
       for (const d of DISTRICTS) {
         const deltaFloors = d.num - phys.floorFloat;
         const levelY = winY + 120 + deltaFloors * 420;
         if (levelY > winY - 260 && levelY < winY + winH + 220) {
-          // District Lobby Panorama (visible when docked or passing closely)
           const lobbyTop = snap(levelY - 120);
           pRect(ctx, winX, lobbyTop, winW, 340, d.lobbyBg);
-          // Lobby overhead fluorescent strip & warm glow
-          pBox(ctx, winX + 110, lobbyTop + 20, winW - 220, 12, d.accent, OUT, d.lobbyLight);
-          const lGlow = ctx.createRadialGradient(winX + winW / 2, lobbyTop + 44, 10, winX + winW / 2, lobbyTop + 140, 260);
-          lGlow.addColorStop(0, 'rgba(254, 243, 199, 0.22)');
+
+          // Warm subterranean street horizon strip behind the doorway so silhouettes read crisply
+          pRect(ctx, winX, lobbyTop + 148, winW, 120, d.openAccess ? '#2e2524' : '#1b1e28');
+          pBox(ctx, winX + 110, lobbyTop + 14, winW - 220, 10, d.accent, OUT, d.lobbyLight);
+          const lGlow = ctx.createRadialGradient(winX + winW / 2, lobbyTop + 170, 18, winX + winW / 2, lobbyTop + 210, 260);
+          lGlow.addColorStop(0, d.openAccess ? 'rgba(251, 191, 36, 0.24)' : 'rgba(148, 163, 184, 0.14)');
           lGlow.addColorStop(1, 'rgba(254, 243, 199, 0)');
           ctx.fillStyle = lGlow;
           ctx.fillRect(winX, lobbyTop, winW, 340);
 
-          // District-specific architectural details in the lobby
           if (d.num === 3) {
-            // D3 Market archways & warm lanterns
-            for (let lx = winX + 60; lx < winX + winW - 60; lx += 120) {
-              pBox(ctx, lx, lobbyTop + 72, 76, 170, '#19141d', OUT, '#3a2e40');
-              pRect(ctx, lx + 24, lobbyTop + 86, 28, 12, '#f59e0b');
+            for (let lx = winX + 48; lx < winX + winW - 48; lx += 126) {
+              pBox(ctx, lx, lobbyTop + 80, 82, 188, '#1e1824', OUT, '#3e3148');
+              pRect(ctx, lx + 18, lobbyTop + 150, 46, 54, '#362724');
+              pRect(ctx, lx + 26, lobbyTop + 94, 30, 10, '#f59e0b');
             }
           } else if (d.num === 4) {
-            // D4 Residential doors, corridor & clotheslines
-            for (let lx = winX + 70; lx < winX + winW - 70; lx += 130) {
-              pBox(ctx, lx, lobbyTop + 92, 66, 150, '#2c232d', OUT, '#473949');
-              pBox(ctx, lx + 14, lobbyTop + 112, 38, 128, '#4a3528', OUT, '#6b4d3b');
-              pRect(ctx, lx + 26, lobbyTop + 124, 14, 10, '#f59e0b');
+            for (let lx = winX + 54; lx < winX + winW - 54; lx += 130) {
+              pBox(ctx, lx, lobbyTop + 92, 74, 176, '#28202c', OUT, '#473949');
+              pBox(ctx, lx + 16, lobbyTop + 118, 42, 134, '#3c2c24', OUT, '#6b4d3b');
+              pRect(ctx, lx + 28, lobbyTop + 132, 18, 12, '#f59e0b');
             }
           } else {
-            // Industrial / Restricted / Under-construction lobby with security grille
             for (let gx = winX + 40; gx < winX + winW - 20; gx += 44) {
               pRect(ctx, gx, lobbyTop + 60, 6, 210, '#242a38');
             }
-            // Hazard construction stripe across gate
-            const hzY = lobbyTop + 196;
-            pBox(ctx, winX + 36, hzY, winW - 72, 20, '#141013', OUT);
+            const hzY = lobbyTop + 210;
+            pBox(ctx, winX + 36, hzY, winW - 72, 18, '#141013', OUT);
             for (let hx = winX + 44; hx < winX + winW - 56; hx += 22) {
-              pStepLine(ctx, hx, hzY + 16, hx + 10, hzY + 4, 6, d.accent);
+              pStepLine(ctx, hx, hzY + 14, hx + 10, hzY + 4, 6, d.accent);
             }
           }
 
-          // Lobby floor platform
+          // Street sidewalk / lobby platform
           pBox(ctx, winX, lobbyTop + 268, winW, 74, '#232733', OUT, '#3e4559');
+          pRect(ctx, winX, lobbyTop + 272, winW, 6, '#363d4f');
 
-          // Huge painted district plaque on lobby wall
+          // Walking street silhouettes clipped strictly inside the open doorway gap
+          if (phys.doorOpen > 0.03 && openSpan > 4) {
+            const walkersToDraw = d.openAccess ? lobbyWalkers : lobbyWalkers.slice(0, 2);
+            const sortedWalkers = [...walkersToDraw].sort((a, b) => a.layer - b.layer);
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(openLeft, winY, openSpan, winH);
+            ctx.clip();
+
+            for (let wi = 0; wi < sortedWalkers.length; wi += 1) {
+              const w = sortedWalkers[wi];
+              const worldWalkX = snap(cxOff + w.x);
+              const silColor = d.openAccess
+                ? w.layer === 0
+                  ? '#1a1626'
+                  : '#0b0811'
+                : '#12151f';
+              const silAlpha =
+                Math.min(1, phys.doorOpen * 1.45) *
+                (d.openAccess ? (w.layer === 0 ? 0.65 : 0.94) : 0.52);
+
+              drawUnifiedCharacter(
+                ctx,
+                {
+                  id: `elev_sil_${d.num}_${wi}_${w.hatStyle ?? 'none'}_${w.hairStyle ?? 'short'}`,
+                  skinColor: silColor,
+                  coatColor: silColor,
+                  hatStyle: w.hatStyle,
+                  hairStyle: w.hairStyle,
+                  hasSatchel: w.hasSatchel,
+                  hasBackpack: w.hasBackpack,
+                  silhouetteOnly: true,
+                  silhouetteColor: silColor,
+                },
+                {
+                  x: worldWalkX,
+                  footY: lobbyTop + (w.layer === 0 ? 275 : 292),
+                  scale: w.layer === 0 ? 1.82 : 2.38,
+                  pose: 'side_walk',
+                  facing: w.dir,
+                  frameIndex: Math.floor(time * 5.2 + w.phaseOffset) % 4,
+                  alpha: silAlpha,
+                  shadow: true,
+                },
+              );
+            }
+            ctx.restore();
+          }
+
+          // Top district plaque kept high so street walkers stay clearly visible below
           const plW = 290;
           const plX = snap(winX + (winW - plW) / 2);
-          const plY = snap(lobbyTop + 46);
-          pBox(ctx, plX, plY, plW, 44, '#14111d', d.accent, '#2a2438');
+          const plY = snap(lobbyTop + 26);
+          pBox(ctx, plX, plY, plW, 42, '#14111d', d.accent, '#2a2438');
           ctx.fillStyle = d.lobbyLight;
           ctx.font = 'bold 16px "Pixelify Sans", monospace';
           ctx.textAlign = 'center';
-          ctx.fillText(`${d.code} · ${d.shortName.toUpperCase()}  (-${d.depthM}m)`, winX + winW / 2, plY + 22);
+          ctx.fillText(`${d.code} · ${d.shortName.toUpperCase()}  (-${d.depthM}m)`, winX + winW / 2, plY + 21);
           ctx.fillStyle = d.openAccess ? '#7cc447' : '#f59e0b';
           ctx.font = 'bold 9px "JetBrains Mono", monospace';
-          ctx.fillText(d.openAccess ? 'ACESSO LIBERADO' : 'SETOR EM OBRA / CREDENCIAL', winX + winW / 2, plY + 36);
+          ctx.fillText(d.openAccess ? 'ACESSO LIBERADO' : 'SETOR EM OBRA / CREDENCIAL', winX + winW / 2, plY + 35);
+
+          // Subtle doorway hover prompt when docked & open on D3/D4
+          if (
+            hoveredTargetRef.current === 'doorway' &&
+            phys.phase === 'docked' &&
+            phys.doorOpen > 0.85 &&
+            d.num === phys.targetFloor &&
+            d.openAccess
+          ) {
+            const hintW = 216;
+            const hintX = snap(winX + (winW - hintW) / 2);
+            const hintY = snap(lobbyTop + 298);
+            pBox(ctx, hintX, hintY, hintW, 24, 'rgba(17, 13, 24, 0.92)', d.accent);
+            ctx.fillStyle = '#FEF3C7';
+            ctx.font = 'bold 10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(
+              d.num === 3 ? 'SAIR PARA O DISTRITO 03' : 'DESEMBARCAR NO DISTRITO 04',
+              winX + winW / 2,
+              hintY + 15,
+            );
+          }
         }
       }
 
@@ -956,7 +1157,6 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
         pRect(ctx, winX + 4, y, 14, 6, '#3f495e');
         pRect(ctx, winX + winW - 18, y, 14, 6, '#3f495e');
       }
-      // Fast dust streaks when moving
       if (isMoving) {
         for (const sp of sparks) {
           sp.y = (sp.y - phys.velocity * 520 * sp.speedMul * dt + winH) % winH;
@@ -969,15 +1169,11 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
       // =====================================================================
       // 2. RETRACTABLE IRON PANTOGRAPHIC GATES (Left & Right Sliding Lattice)
       // =====================================================================
-      const closedSpan = winW / 2;
-      const gateW = Math.max(26, snap(closedSpan * (1 - phys.doorOpen * 0.88)));
-
       const drawPantograph = (startX: number, width: number, fromLeft: boolean) => {
         const gx = fromLeft ? startX : startX - width;
-        // Dark translucent screen behind closed gate
-        ctx.fillStyle = 'rgba(12, 10, 18, 0.34)';
+        const veilAlpha = (0.34 + (1 - phys.doorOpen) * 0.56).toFixed(2);
+        ctx.fillStyle = `rgba(12, 10, 18, ${veilAlpha})`;
         ctx.fillRect(gx, winY, width, winH);
-        // Vertical iron pickets & diamond scissor bars
         const cols = Math.max(2, Math.floor(width / 26));
         const step = width / cols;
         ctx.strokeStyle = '#3c4559';
@@ -996,7 +1192,6 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
             ctx.stroke();
           }
         }
-        // Heavy leading edge stile
         const edgeX = fromLeft ? gx + width - 10 : gx;
         pBox(ctx, edgeX, winY, 10, winH, '#31394a', OUT, '#5b6782');
       };
@@ -1008,13 +1203,10 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
       // =====================================================================
       // 3. FULLSCREEN HEAVY INDUSTRIAL CABIN SHELL (NO BLACK SIDEBARS!)
       // =====================================================================
-      // Top ceiling beam across full width W
       pBox(ctx, 0, 0, W, winY, '#1c1926', OUT, '#2f293d', '#110e17');
-      // Left cabin wall (0 .. winX) & Right cabin wall (winX + winW .. W)
       pBox(ctx, 0, winY, winX, floorY - winY, '#221f2d', OUT, '#353045', '#13101a');
       pBox(ctx, winX + winW, winY, W - (winX + winW), floorY - winY, '#221f2d', OUT, '#353045', '#13101a');
 
-      // Riveted vertical steel panel ribs across left & right walls
       for (let x = 24; x < winX - 18; x += 68) {
         pRect(ctx, x, winY + 6, 4, floorY - winY - 12, '#15121d');
         pRect(ctx, x + 4, winY + 6, 2, floorY - winY - 12, '#342e42');
@@ -1030,17 +1222,15 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
         }
       }
 
-      // Heavy steel frame surrounding the shaft portal
       pBox(ctx, winX - 14, winY - 10, 14, winH + 14, '#2d293b', OUT, '#4a435e');
       pBox(ctx, winX + winW, winY - 10, 14, winH + 14, '#2d293b', OUT, '#4a435e');
       pBox(ctx, winX - 14, winY - 12, winW + 28, 12, '#2d293b', OUT, '#4a435e');
 
-      // Oxidized brass handrail along both cabin walls
       const railY = 342;
       pBox(ctx, 12, railY, winX - 28, 10, '#a37b36', OUT, '#f5d487', '#5c4218');
       pBox(ctx, winX + winW + 16, railY, W - (winX + winW) - 28, 10, '#a37b36', OUT, '#f5d487', '#5c4218');
 
-      // Mechanical Bronze Command Lever Box (next to Seu Arnaldo on left wall)
+      // Mechanical Bronze Command Lever Box (next to Seu Arnaldo)
       const levX = cxOff + 206;
       const levY = 312;
       pBox(ctx, levX - 14, levY, 28, 56, '#2b2636', OUT, '#49415c');
@@ -1049,9 +1239,204 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
       pStepLine(ctx, levX, levY + 28, levX + 18, handleY, 4, '#b5934e');
       pEllipse(ctx, levX + 20, handleY, 6, 6, '#DC2626');
 
+      // =====================================================================
+      // 3B. DIEGETIC LEFT WALL ELEVATOR FLOOR PANEL (D1..D7 + SAIR)
+      // =====================================================================
+      const hoverId = hoveredTargetRef.current;
+      const activeFloorNum = Math.max(1, Math.min(7, Math.round(phys.floorFloat)));
+      pBox(ctx, leftPanel.x, leftPanel.y, leftPanel.w, leftPanel.h, '#16131f', OUT, '#5b4d38', '#0c0a12');
+      pBox(ctx, leftPanel.x + 6, leftPanel.y + 6, leftPanel.w - 12, 18, '#0d1018', '#3c3448');
+      ctx.fillStyle = '#E29A3C';
+      ctx.font = 'bold 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('ANDARES D1–D7', leftPanel.x + leftPanel.w / 2, leftPanel.y + 18);
+
+      for (const btn of floorButtons) {
+        const spec = DISTRICTS[btn.floorNum - 1];
+        const isCurrent = phys.phase === 'docked' && activeFloorNum === btn.floorNum;
+        const isMovingDest = phys.phase !== 'docked' && phys.targetFloor === btn.floorNum;
+        const isHov = hoverId === btn.id;
+        const btnBg = isCurrent
+          ? '#3b2b18'
+          : isMovingDest
+            ? '#133138'
+            : isHov
+              ? '#2a2538'
+              : '#1b1826';
+        const btnBorder = isCurrent
+          ? spec.accent
+          : isMovingDest
+            ? '#50C8C2'
+            : isHov
+              ? '#E29A3C'
+              : '#3d354a';
+
+        pBox(ctx, btn.x, btn.y, btn.w, btn.h, btnBg, btnBorder, isHov || isCurrent ? '#4f4663' : '#2b2538');
+        // Status indicator LED (left)
+        const ledColor = isCurrent
+          ? '#F59E0B'
+          : isMovingDest && Math.floor(time * 7) % 2 === 0
+            ? '#50C8C2'
+            : spec.openAccess
+              ? '#4ade80'
+              : '#475569';
+        pRect(ctx, btn.x + 6, btn.y + 9, 6, 8, ledColor);
+
+        ctx.textAlign = 'left';
+        ctx.font = 'bold 11px "JetBrains Mono", monospace';
+        ctx.fillStyle = isCurrent ? '#FEF3C7' : spec.openAccess ? '#E2E8F0' : '#94A3B8';
+        ctx.fillText(spec.code, btn.x + 16, btn.y + 17);
+
+        ctx.font = 'bold 8px "JetBrains Mono", monospace';
+        ctx.fillStyle = isCurrent ? spec.accent : '#8E9AAF';
+        ctx.fillText(spec.shortName.slice(0, 6).toUpperCase(), btn.x + 36, btn.y + 16);
+      }
+
+      // Tactile Exit / Disembark button in slot 8
+      {
+        const isExitReady = phys.phase === 'docked' && curSpec.openAccess;
+        const isHov = hoverId === 'exit_btn';
+        pBox(
+          ctx,
+          exitButton.x,
+          exitButton.y,
+          exitButton.w,
+          exitButton.h,
+          isExitReady ? (isHov ? '#235c47' : '#173e31') : isHov ? '#2b2434' : '#1a1724',
+          isExitReady ? '#50C8C2' : '#4a3d4e',
+          isExitReady ? '#7cc447' : '#2e2736',
+        );
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = isExitReady ? '#FEF3C7' : '#94A3B8';
+        ctx.fillText(isExitReady ? 'SAIR' : 'TRAVADO', exitButton.x + exitButton.w / 2, exitButton.y + 17);
+      }
+
+      // =====================================================================
+      // 3C. DIEGETIC RIGHT WALL POSTERS & INFO BOARD (MAPA · AVISOS · NORMAS)
+      // =====================================================================
+      // 1) Cartaz MAPA D1–D7
+      {
+        const hov = hoverId === 'map_poster';
+        pBox(
+          ctx,
+          mapPoster.x,
+          mapPoster.y,
+          mapPoster.w,
+          mapPoster.h,
+          '#131822',
+          hov ? '#50C8C2' : '#4a435a',
+          '#273145',
+        );
+        pRect(ctx, mapPoster.x + 6, mapPoster.y + 6, mapPoster.w - 12, 16, '#0d2228');
+        ctx.fillStyle = '#50C8C2';
+        ctx.font = 'bold 9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('MAPA D1–D7', mapPoster.x + mapPoster.w / 2, mapPoster.y + 17);
+
+        // Mini shaft map layers inside poster
+        const rowTop = mapPoster.y + 28;
+        const rowH = Math.floor((mapPoster.h - 52) / 7);
+        for (let i = 0; i < 7; i += 1) {
+          const ry = rowTop + i * rowH;
+          const dSpec = DISTRICTS[i];
+          const isHere = activeFloorNum === dSpec.num;
+          pRect(ctx, mapPoster.x + 12, ry + 2, 14, Math.max(6, rowH - 5), isHere ? '#F59E0B' : dSpec.accent);
+          pRect(ctx, mapPoster.x + 30, ry + 4, mapPoster.w - 42, Math.max(3, rowH - 8), isHere ? '#FEF3C7' : '#2d3748');
+        }
+        ctx.fillStyle = hov ? '#50C8C2' : '#94A3B8';
+        ctx.font = 'bold 8px "JetBrains Mono", monospace';
+        ctx.fillText('[ABRIR MAPA]', mapPoster.x + mapPoster.w / 2, mapPoster.y + mapPoster.h - 10);
+      }
+
+      // 2) Quadro AVISOS & RUMORES
+      {
+        const hov = hoverId === 'info_board';
+        pBox(
+          ctx,
+          infoBoard.x,
+          infoBoard.y,
+          infoBoard.w,
+          infoBoard.h,
+          '#1f1916',
+          hov ? '#E29A3C' : '#524438',
+          '#3a2f26',
+        );
+        pRect(ctx, infoBoard.x + 6, infoBoard.y + 6, infoBoard.w - 12, 16, '#2b2015');
+        ctx.fillStyle = '#E29A3C';
+        ctx.font = 'bold 9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('AVISOS & REDE', infoBoard.x + infoBoard.w / 2, infoBoard.y + 17);
+
+        // Pinned notes inside cork/metal board
+        pBox(ctx, infoBoard.x + 10, infoBoard.y + 28, Math.floor((infoBoard.w - 24) / 2), 44, '#dfd3b8', '#141013');
+        pRect(ctx, infoBoard.x + 14, infoBoard.y + 26, 6, 4, '#DC2626');
+        pRect(ctx, infoBoard.x + 14, infoBoard.y + 38, 22, 2, '#5c4b37');
+        pRect(ctx, infoBoard.x + 14, infoBoard.y + 44, 20, 2, '#5c4b37');
+        pRect(ctx, infoBoard.x + 14, infoBoard.y + 50, 16, 2, '#5c4b37');
+
+        const note2X = infoBoard.x + 14 + Math.floor((infoBoard.w - 24) / 2);
+        pBox(ctx, note2X, infoBoard.y + 32, Math.floor((infoBoard.w - 24) / 2), 40, '#bae6fd', '#141013');
+        pRect(ctx, note2X + 10, infoBoard.y + 30, 6, 4, '#E29A3C');
+        pRect(ctx, note2X + 6, infoBoard.y + 42, 20, 2, '#1e3a5f');
+        pRect(ctx, note2X + 6, infoBoard.y + 48, 18, 2, '#1e3a5f');
+
+        pBox(ctx, infoBoard.x + 12, infoBoard.y + 80, infoBoard.w - 24, 42, '#fde68a', '#141013');
+        pRect(ctx, infoBoard.x + Math.floor(infoBoard.w / 2) - 4, infoBoard.y + 78, 8, 4, '#2563EB');
+        pRect(ctx, infoBoard.x + 18, infoBoard.y + 92, infoBoard.w - 36, 3, '#78350f');
+        pRect(ctx, infoBoard.x + 18, infoBoard.y + 100, infoBoard.w - 44, 2, '#92400e');
+        pRect(ctx, infoBoard.x + 18, infoBoard.y + 106, infoBoard.w - 40, 2, '#92400e');
+
+        ctx.fillStyle = hov ? '#FEF3C7' : '#cbd5e1';
+        ctx.font = 'bold 8px "JetBrains Mono", monospace';
+        ctx.fillText('[VER RUMORES]', infoBoard.x + infoBoard.w / 2, infoBoard.y + infoBoard.h - 10);
+      }
+
+      // 3) Cartaz NORMAS DO POÇO
+      {
+        const hov = hoverId === 'safety_poster';
+        pBox(
+          ctx,
+          safetyPoster.x,
+          safetyPoster.y,
+          safetyPoster.w,
+          safetyPoster.h,
+          '#181620',
+          hov ? '#f59e0b' : '#4a435a',
+          '#2e283c',
+        );
+        if (safetyPoster.compact) {
+          pRect(ctx, safetyPoster.x + 6, safetyPoster.y + 6, 10, 12, '#d97706');
+          ctx.textAlign = 'left';
+          ctx.font = 'bold 9px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#FEF3C7';
+          ctx.fillText('POÇO CENTRAL · MÁX 6 PASSAG.', safetyPoster.x + 22, safetyPoster.y + 15);
+        } else {
+          // Hazard header stripe
+          for (let sx = safetyPoster.x + 6; sx < safetyPoster.x + safetyPoster.w - 12; sx += 12) {
+            pRect(ctx, sx, safetyPoster.y + 6, 6, 8, '#d97706');
+          }
+          ctx.textAlign = 'center';
+          ctx.font = 'bold 9px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#E29A3C';
+          ctx.fillText('NORMAS', safetyPoster.x + safetyPoster.w / 2, safetyPoster.y + 30);
+          ctx.font = 'bold 8px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillText('POÇO N-S', safetyPoster.x + safetyPoster.w / 2, safetyPoster.y + 44);
+          pBox(ctx, safetyPoster.x + 14, safetyPoster.y + 56, safetyPoster.w - 28, 34, '#0f131c', '#334155');
+          ctx.fillStyle = '#50C8C2';
+          ctx.font = 'bold 11px "Pixelify Sans", monospace';
+          ctx.fillText('CAP. 6', safetyPoster.x + safetyPoster.w / 2, safetyPoster.y + 77);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = 'bold 8px "JetBrains Mono", monospace';
+          ctx.fillText('-40m/-380m', safetyPoster.x + safetyPoster.w / 2, safetyPoster.y + 108);
+          ctx.fillText('LIBERDADE', safetyPoster.x + safetyPoster.w / 2, safetyPoster.y + 122);
+          pRect(ctx, safetyPoster.x + 14, safetyPoster.y + 132, safetyPoster.w - 28, 4, '#4ade80');
+        }
+      }
+
       // Industrial Diamond-Tread Steel Floor across full width W
       pBox(ctx, 0, floorY, W, H - floorY, '#1c1a24', OUT, '#353145', '#0e0c14');
-      // Safety yellow/black hazard threshold strip right at the elevator door
       pBox(ctx, winX - 6, floorY + 2, winW + 12, 14, OUT, OUT);
       for (let hx = winX; hx < winX + winW - 8; hx += 22) {
         pStepLine(ctx, hx, floorY + 12, hx + 8, floorY + 4, 4, '#d97706');
@@ -1071,7 +1456,6 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
       pBox(ctx, dispX, dispY, dispW, dispH, '#12101a', OUT, '#3e3752', '#0a0810');
       pRect(ctx, dispX + 8, dispY + 8, dispW - 16, dispH - 16, '#0b0e14');
 
-      // Interpolated live depth in meters (-40m at D1 .. -380m at D7)
       const liveDepth = Math.round(40 + ((phys.floorFloat - 1) / 6) * 340);
       const arrowLabel =
         phys.phase === 'moving_up'
@@ -1090,7 +1474,6 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
           ? '#7cc447'
           : '#50C8C2';
 
-      // Left: District code & name
       ctx.textAlign = 'left';
       ctx.font = 'bold 24px "Pixelify Sans", monospace';
       ctx.fillStyle = curSpec.accent;
@@ -1103,7 +1486,6 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
       ctx.fillStyle = arrowColor;
       ctx.fillText(arrowLabel, dispX + 66, dispY + 48);
 
-      // Right: Depth meter & 7 LED dots
       ctx.textAlign = 'right';
       ctx.font = 'bold 18px "Pixelify Sans", monospace';
       ctx.fillStyle = '#50C8C2';
@@ -1125,7 +1507,6 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
         );
       }
 
-      // Rotating Amber-Red Giroflex Beacon on top-left of portal when doors close / moving
       const giroX = winX + 26;
       const giroY = winY - 26;
       const giroActive = phys.phase !== 'docked';
@@ -1143,9 +1524,8 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
       }
 
       // =====================================================================
-      // 5. SLENDER GUSTAVO VISELNER PASSENGERS, OPERATOR & PROTAGONIST
+      // 5. PASSENGERS, OPERATOR & PROTAGONIST (UNIFIED 24x44 ENGINE)
       // =====================================================================
-      // Protagonist Davi Carvalho leaning on the right handrail
       drawViselnerFigure(cxOff + 318, floorY + 26, {
         coat: '#d97706',
         shirt: '#1e1b29',
@@ -1158,7 +1538,6 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
         breath: snap(Math.sin(time * 2.4)),
       });
 
-      // Operator (Seu Arnaldo) + dynamic floor passengers
       for (const npc of activeNpcs) {
         const nx = cxOff + npc.slotX;
         const isOp = npc.id === 'ascensorista_arnaldo';
@@ -1174,27 +1553,13 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
           breath: snap(Math.sin(time * 2.2 + npc.slotX)),
         });
 
-        // Hover / Selection brackets
-        const isHovered = hoveredNpcId === npc.id;
-        const isSelected = selectedNpc?.id === npc.id;
+        const isHovered = hoveredTargetRef.current === `npc:${npc.id}`;
+        const isSelected = selectedNpcRef.current?.id === npc.id;
         if (isHovered || isSelected) {
           const accent = isSelected ? '#50C8C2' : '#E29A3C';
-          const bx = snap(nx - 34);
-          const by = snap(floorY - 152);
-          const bw = 68;
-          const bh = 180;
-          pRect(ctx, bx, by, 12, 2, accent);
-          pRect(ctx, bx, by, 2, 12, accent);
-          pRect(ctx, bx + bw - 12, by, 12, 2, accent);
-          pRect(ctx, bx + bw - 2, by, 2, 12, accent);
-          pRect(ctx, bx, by + bh - 2, 12, 2, accent);
-          pRect(ctx, bx, by + bh - 12, 2, 12, accent);
-          pRect(ctx, bx + bw - 12, by + bh - 2, 12, 2, accent);
-          pRect(ctx, bx + bw - 2, by + bh - 12, 2, 12, accent);
-
           const tagW = Math.max(92, npc.name.length * 8 + 18);
           const tagX = snap(nx - tagW / 2);
-          const tagY = by - 22;
+          const tagY = snap(floorY - 172);
           pBox(ctx, tagX, tagY, tagW, 18, '#14111d', accent);
           ctx.fillStyle = '#FEF3C7';
           ctx.font = 'bold 10px "JetBrains Mono", monospace';
@@ -1247,39 +1612,118 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
 
     animId = requestAnimationFrame(render);
     return () => cancelAnimationFrame(animId);
-  }, [activeNpcs, hoveredNpcId, selectedNpc, showHomeFallback, onAdvanceTime, onNotify, onArriveDistrict]);
+  }, [activeNpcs, showHomeFallback, onAdvanceTime, onNotify, onArriveDistrict]);
 
-  // Canvas NPC hover & click detection
+  const pointInRect = (x: number, y: number, r: ElevatorRect) =>
+    x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+
+  // Map screen coordinates accurately even when aspect-ratio contained on mobile
   const getLogicalCoords = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
     const W = logicalWidthRef.current;
-    const x = ((e.clientX - rect.left) / rect.width) * W;
-    const y = ((e.clientY - rect.top) / rect.height) * 576;
-    return { x, y, cxOff: snap((W - 1024) / 2) };
+    const H = 576;
+    const canvasAspect = W / H;
+    const rectAspect = rect.width / Math.max(1, rect.height);
+    let drawW = rect.width;
+    let drawH = rect.height;
+    let offX = 0;
+    let offY = 0;
+    if (rectAspect > canvasAspect) {
+      drawW = rect.height * canvasAspect;
+      offX = (rect.width - drawW) / 2;
+    } else if (rectAspect < canvasAspect) {
+      drawH = rect.width / canvasAspect;
+      offY = (rect.height - drawH) / 2;
+    }
+    const x = ((e.clientX - rect.left - offX) / Math.max(1, drawW)) * W;
+    const y = ((e.clientY - rect.top - offY) / Math.max(1, drawH)) * H;
+    return { x, y, W, cxOff: snap((W - 1024) / 2) };
+  };
+
+  const resolveCanvasHit = (pt: { x: number; y: number; W: number; cxOff: number }): ElevatorHoverTarget | null => {
+    const npcFound = activeNpcs.find((npc) => {
+      const nx = pt.cxOff + npc.slotX;
+      return pt.x >= nx - 34 && pt.x <= nx + 34 && pt.y >= 318 && pt.y <= 502;
+    });
+    if (npcFound) return `npc:${npcFound.id}`;
+
+    const hotspots = getElevatorHotspots(pt.W, pt.cxOff);
+    for (const btn of hotspots.floorButtons) {
+      if (pointInRect(pt.x, pt.y, btn)) return btn.id;
+    }
+    if (pointInRect(pt.x, pt.y, hotspots.exitButton)) return 'exit_btn';
+    if (pointInRect(pt.x, pt.y, hotspots.mapPoster)) return 'map_poster';
+    if (pointInRect(pt.x, pt.y, hotspots.infoBoard)) return 'info_board';
+    if (pointInRect(pt.x, pt.y, hotspots.safetyPoster)) return 'safety_poster';
+
+    if (
+      physRef.current.phase === 'docked' &&
+      physRef.current.doorOpen > 0.85 &&
+      DISTRICTS[Math.max(0, Math.min(6, currentFloor - 1))]?.openAccess &&
+      pointInRect(pt.x, pt.y, hotspots.doorway)
+    ) {
+      return 'doorway';
+    }
+    return null;
   };
 
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const pt = getLogicalCoords(e);
     if (!pt) return;
-    const found = activeNpcs.find((npc) => {
-      const nx = pt.cxOff + npc.slotX;
-      return pt.x >= nx - 34 && pt.x <= nx + 34 && pt.y >= 316 && pt.y <= 500;
-    });
-    setHoveredNpcId(found ? found.id : null);
+    const hit = resolveCanvasHit(pt);
+    setHoveredTarget((prev) => (prev === hit ? prev : hit));
   };
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const pt = getLogicalCoords(e);
     if (!pt) return;
-    const found = activeNpcs.find((npc) => {
-      const nx = pt.cxOff + npc.slotX;
-      return pt.x >= nx - 34 && pt.x <= nx + 34 && pt.y >= 316 && pt.y <= 500;
-    });
-    if (found) {
-      setSelectedNpc(found);
-      setDialogueReply(null);
+    const hit = resolveCanvasHit(pt);
+    if (!hit) return;
+
+    if (hit.startsWith('npc:')) {
+      const npcId = hit.slice(4);
+      const found = activeNpcs.find((n) => n.id === npcId);
+      if (found) {
+        playStepClick();
+        setSelectedNpc(found);
+        setDialogueReply(null);
+      }
+      return;
+    }
+
+    if (hit.startsWith('floor_')) {
+      const floorNum = Number(hit.slice(6));
+      handleSelectDestination(floorNum);
+      return;
+    }
+
+    if (hit === 'exit_btn' || hit === 'doorway') {
+      handleDisembark();
+      return;
+    }
+
+    if (hit === 'map_poster') {
+      playStepClick();
+      if (onOpenMap) {
+        onOpenMap();
+      } else {
+        onNotify('Mapa da rede subterrânea indisponível nesta vista.');
+      }
+      return;
+    }
+
+    if (hit === 'info_board') {
+      playStepClick();
+      setRumorIndex((prev) => (prev + 1) % ELEVATOR_RUMORS.length);
+      setShowRumor(true);
+      return;
+    }
+
+    if (hit === 'safety_poster') {
+      playStepClick();
+      onNotify('Poço Central · Capacidade máxima: 6 passageiros · Escolha D3 ou D4 no painel lateral.');
     }
   };
 
@@ -1306,7 +1750,7 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
     }
     const spec = DISTRICTS[currentFloor - 1];
     playErrorBuzz();
-    onNotify(`${spec.code}: ${spec.accessNote}`);
+    onNotify(`${spec.code}: ${spec.accessNote} Selecione D3 ou D4 no painel da parede.`);
   };
 
   if (showHomeFallback) {
@@ -1337,8 +1781,13 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
           ref={canvasRef}
           className="um-train-main-canvas"
           onMouseMove={handleCanvasMouseMove}
+          onMouseLeave={() => setHoveredTarget(null)}
           onClick={handleCanvasClick}
-          style={{ cursor: hoveredNpcId ? 'pointer' : 'default' }}
+          style={{
+            cursor: hoveredTarget ? 'pointer' : 'default',
+            objectFit: 'contain',
+            touchAction: 'manipulation',
+          }}
         />
 
         {/* Compact top-left shaft label */}
@@ -1398,102 +1847,6 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
             </button>
           </div>
         )}
-      </div>
-
-      {/* INDUSTRIAL DESTINATION BUTTON PANEL (D1–D7) & ACTIONS */}
-      <div className="um-train-dock-bar">
-        <div className="um-train-dock-content" style={{ flexWrap: 'wrap', gap: 6 }}>
-          {/* D1 to D7 Tactile Push-Button Panel */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            {DISTRICTS.map((d) => {
-              const isHere = currentFloor === d.num && phase === 'docked';
-              const isTarget = targetFloor === d.num && phase !== 'docked';
-              return (
-                <button
-                  key={d.num}
-                  type="button"
-                  disabled={phase !== 'docked'}
-                  onClick={() => handleSelectDestination(d.num)}
-                  title={`${d.fullName} (-${d.depthM}m)`}
-                  className="um-train-action-btn"
-                  style={{
-                    padding: '5px 8px',
-                    fontSize: 11,
-                    borderColor: isHere ? d.accent : isTarget ? '#50C8C2' : '#3a3248',
-                    background: isHere ? 'rgba(226, 154, 60, 0.22)' : isTarget ? 'rgba(80, 200, 194, 0.18)' : '#171321',
-                    color: isHere ? '#FEF3C7' : d.openAccess ? '#e2e8f0' : '#94a3b8',
-                  }}
-                >
-                  {isTarget && (targetFloor < currentFloor ? <ArrowUp size={11} /> : <ArrowDown size={11} />)}
-                  <span style={{ fontWeight: 800, color: d.accent }}>{d.code}</span>
-                  <span>{d.shortName}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="um-train-dock-sep" />
-
-          {/* Context-sensitive Disembark Button */}
-          {currentFloor === 3 && (
-            <button
-              type="button"
-              disabled={phase !== 'docked'}
-              className="um-train-action-btn um-train-btn-amber"
-              onClick={handleDisembark}
-            >
-              <LogOut size={13} />
-              <span>SAIR NO DISTRITO 03 (RUA)</span>
-            </button>
-          )}
-          {currentFloor === 4 && (
-            <button
-              type="button"
-              disabled={phase !== 'docked'}
-              className="um-train-action-btn um-train-btn-travel"
-              onClick={handleDisembark}
-            >
-              <Home size={13} />
-              <span>DESEMBARCAR NO D4 (MORADIAS)</span>
-            </button>
-          )}
-
-          {onOpenMap && (
-            <button
-              type="button"
-              className="um-train-action-btn um-train-btn-secondary"
-              onClick={onOpenMap}
-            >
-              <Map size={13} />
-              <span>MAPA GERAL</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            className="um-train-action-btn um-train-btn-secondary"
-            onClick={() => {
-              setRumorIndex((prev) => (prev + 1) % ELEVATOR_RUMORS.length);
-              setShowRumor(true);
-            }}
-          >
-            <Volume2 size={13} />
-            <span>RUMORES</span>
-          </button>
-
-          <div className="um-train-dock-spacer" />
-
-          <button
-            type="button"
-            disabled={phase !== 'docked'}
-            className="um-train-action-btn um-train-btn-disembark"
-            onClick={onClose}
-            title="Sair do elevador (ESC)"
-          >
-            <X size={13} />
-            <span>SAIR [ESC]</span>
-          </button>
-        </div>
       </div>
 
       {/* BOTTOM-DOCKED INDUSTRIAL DIALOGUE DRAWER (PixelDialoguePortrait + PixelPlayerPortrait) */}
