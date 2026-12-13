@@ -1,5 +1,58 @@
 # Diário de Mudanças & Rastreio de Bugs — UNDERMARKET
 
+## [2026-12-12 22:03] — Correção de Escala HiDPI no Canvas do Box 07
+- **Responsável:** Agente Mestre / Orquestrador
+- **Pedido:** Corrigir bug visual em que o Canvas do Box 07 encolhia para o canto superior esquerdo enquanto os letreiros ficavam espalhados na tela inteira (`o game esta bugando`).
+- **Causa raiz:** `updateSize()` em `src/scenes/ShopInteriorCanvas.tsx` reatribuía `canvas.width` / `canvas.height` durante o `ResizeObserver` (disparado ao recolher/abrir o painel lateral), resetando a matriz de transformação 2D para identidade (`1:1`), enquanto `ctx.setTransform(canvas.width / W, ...)` só rodava fora do loop `render`.
+- **O que foi mudado:**
+  - `updateSize()` passa a atualizar `canvas.width`/`canvas.height` apenas quando há mudança real e reaplica `setTransform` imediatamente;
+  - `render(now)` reaplica `ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0)` em todo frame, garantindo escala 100% responsiva sem distorção.
+- **Arquivos afetados:** `src/scenes/ShopInteriorCanvas.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `cmd /c "npx tsc --noEmit && npm run build"` aprovado com `0` erros (`1617` módulos, `8.13s`); HTTP `200` validado em `https://undermarket-web.vercel.app/` e `http://localhost:3000/`.
+- **Commit / Deploy:** Vercel Produção: https://undermarket-web.vercel.app (deploy `dpl_CycTt2hE9fQxzhxead9jHcfcSvRA`) + GitHub `main`.
+
+## [2026-12-12 22:45] — NPC-base adicionado à biblioteca visual
+- **Responsável:** Codex
+- **Pedido:** Tornar o NPC-base visível na biblioteca do projeto.
+- **O que foi mudado:** Adicionada a aba **🧍 NPC Base em Código** em `public/objetos_refino.html`, com a folha de poses aprovada, descrição da implementação Canvas 2D e caminho do módulo procedural.
+- **Arquivos afetados:** `public/objetos_refino.html`, `public/referencias/personagem_base_poses_box07.png`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** Aba conectada ao roteador `switchView('npc-base')` e imagem carregada a partir de `public/referencias/`.
+
+## [2026-12-12 22:38] — NPC-base procedural em código
+- **Responsável:** Codex
+- **Pedido:** Converter o NPC padrão aprovado em uma base feita em código.
+- **O que foi mudado:** Criado `createNpcSpriteSheet`, reutilizando a matriz procedural de frames do personagem da bancada e expondo proporções fixas e opções de aparência para futuras variações. Nenhum sprite externo foi introduzido.
+- **Arquivos afetados:** `src/engine/npcSprite.js`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** Validação de tipos e build de produção executados após a alteração.
+
+## [2026-12-12 22:31] — Correção da folha de NPC para a referência aprovada
+- **Responsável:** Codex
+- **Pedido:** A primeira folha não correspondia ao estilo combinado.
+- **O que foi mudado:** Substituída a folha por uma versão refeita a partir direta da referência aprovada `personagem_base_poses_box07.png`, preservando cabeça quadrada, corpo compacto, jaqueta marrom, ombreiras azul-acinzentadas, detalhes laranja, goggles ciano e fundo preto uniforme.
+- **Arquivos afetados:** `docs/referencias/npc_base_padrao_poses.png`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** Comparação visual direta com a referência aprovada; removidos cenário, iluminação ambiental e acabamento de RPG da versão anterior.
+
+## [2026-12-12 22:25] — NPC padrão-base e folha de poses
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Criar o visual padrão-base dos NPCs antes de montar o grupo completo.
+- **O que foi mudado:** Gerada uma folha 4×3 com o mesmo NPC subterrâneo em frente, costas, perfis, silhuetas, caminhada, elevador, luta, reação e retrato. A matriz estabelece proporção corporal, rosto quadrado, contorno, paleta e leitura para os próximos NPCs.
+- **Arquivos afetados:** `docs/referencias/npc_base_padrao_poses.png`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** Conferência visual da coerência de escala, poses e estilo industrial subterrâneo. Asset gerado com fundo escuro e sem texto embutido.
+
+## [2026-12-12 22:18] — Plano de atualizações para o Antigravity
+- **Responsável:** Codex
+- **Pedido:** Consolidar em um documento as melhorias visuais, técnicas e de consistência discutidas para aplicação pelo Antigravity.
+- **O que foi mudado:** Criado o handoff `docs/PLANO_ATUALIZACOES_ANTIGRAVITY.md`, com direção visual, customização do protagonista, iluminação procedural, Loja do Avô, padronização corporal de NPCs, fachadas D03, critérios de aceitação e ordem de execução.
+- **Arquivos afetados:** `docs/PLANO_ATUALIZACOES_ANTIGRAVITY.md`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** Documento revisado quanto à coerência com as decisões visuais e técnicas registradas no projeto.
+
+## [2026-12-12 22:10] — Base de customização do protagonista
+- **Responsável:** Codex
+- **Pedido:** Priorizar o personagem do jogador antes de criar um grupo de NPCs, permitindo customizar rosto, corpo e identidade visual.
+- **O que foi mudado:** Adicionado `PlayerAppearance` opcional ao `GameState`, com fallback para saves antigos e aparência padrão do Carvalho Jr. Retratos e avatares agora aceitam pele, cabelo, formato de rosto, porte, jaqueta e acessórios sem perder o sprite procedural original.
+- **Arquivos afetados:** `src/data/types.ts`, `src/data/gameData.ts`, `src/components/PixelSprites.tsx`, `src/App.tsx`.
+- **Verificação:** Em execução nesta alteração: `cmd /c "npx tsc --noEmit"` e `cmd /c "npm run build"`.
+
 ## [2026-12-12 21:38] — Chegada Animada do Cliente, Gaveta Recolhível, Faxina do Painel Lateral e Relógio Inteiro
 - **Responsável:** Agente Mestre / Orquestrador
 - **Pedido:** Evitar poluição visual na chegada do cliente (adicionar caminhada da porta até a bancada sem abrir mil telas na cara), tornar o painel lateral recolhível e reduzir repetição/rolagem nos cards da loja.

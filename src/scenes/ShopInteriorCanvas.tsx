@@ -332,8 +332,13 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       const canvas = canvasRef.current;
       if (canvas) {
         const density = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.round(rect.width * density);
-        canvas.height = Math.round(rect.height * density);
+        const nextW = Math.max(logicalW, Math.round(rect.width * density));
+        const nextH = Math.max(logicalH, Math.round(rect.height * density));
+        if (canvas.width !== nextW || canvas.height !== nextH) {
+          canvas.width = nextW;
+          canvas.height = nextH;
+        }
+        canvas.getContext('2d')?.setTransform(canvas.width / logicalW, 0, 0, canvas.height / logicalH, 0, 0);
       }
       sizeRef.current = { w: logicalW, h: logicalH };
       setViewportSize((prev) =>
@@ -636,8 +641,8 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       clipboardX,
       clipboardY,
     } = layout;
-    canvas.width = Math.max(canvas.width, W);
-    canvas.height = Math.max(canvas.height, H);
+    if (canvas.width < W) canvas.width = W;
+    if (canvas.height < H) canvas.height = H;
     ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
 
     // Priority-ordered hitbox registry (foreground interactive props -> tools -> stations)
@@ -1215,6 +1220,7 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       const metroProgress = metroActive ? metroPhase / 2.2 : 0;
       const signSwayX = metroActive ? Math.round(Math.sin(t * 28) * 1) : 0;
 
+      ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
       ctx.imageSmoothingEnabled = false;
 
       // 1. Enclosed Underground Concrete & Pipe Room (full responsive width/height, zero open sky)
