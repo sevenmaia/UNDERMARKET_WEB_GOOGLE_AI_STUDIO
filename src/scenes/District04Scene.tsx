@@ -13,6 +13,7 @@ import {
   Zap,
   Clock,
   Coins,
+  HelpCircle,
   Volume2,
   Music,
 } from 'lucide-react';
@@ -44,6 +45,7 @@ export interface District04SceneProps {
   onRestoreStamina: (amount: number) => void;
   onNotify: (msg: string) => void;
   forceTouchControls?: boolean;
+  onOpenGuide?: () => void;
 }
 
 const WORLD_WIDTH = 5440;
@@ -274,6 +276,7 @@ export const District04Scene: React.FC<District04SceneProps> = ({
   onRestoreStamina,
   onNotify,
   forceTouchControls = false,
+  onOpenGuide,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [showHomeScene, setShowHomeScene] = useState<boolean>(false);
@@ -1706,6 +1709,12 @@ export const District04Scene: React.FC<District04SceneProps> = ({
           <span className="um-d04-kbd-hint" style={{ fontSize: 10, color: '#94a3b8', marginRight: 6 }}>
             [A/D] Andar · [Shift] Correr · [E] Entrar/Falar
           </span>
+          {onOpenGuide && (
+            <button type="button" className="um-train-action-btn um-train-btn-secondary" onClick={onOpenGuide}>
+              <HelpCircle size={13} />
+              <span>Guia</span>
+            </button>
+          )}
           <button type="button" className="um-train-action-btn um-train-btn-secondary" onClick={onOpenMap}>
             <MapPin size={13} />
             <span>Mapa</span>

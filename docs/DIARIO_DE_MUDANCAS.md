@@ -1,5 +1,16 @@
 # Diário de Mudanças & Rastreio de Bugs — UNDERMARKET
 
+## [2026-12-13 00:58] — Intro Curta da História, Guia Visual Prático & Edição de Nome/Loja
+- **Responsável:** Agente Mestre / Orquestrador
+- **Pedido:** Adicionar tutoriais/guias simples explicando onde fica cada coisa e o que faz, introdução curta com a história do jogo, e opção clara para mudar o nome do personagem e o nome/letreiro da loja.
+- **O que foi mudado:**
+  - `src/components/StoryIntroOnboarding.tsx`: criada introdução inicial em 2 etapas no fluxo `!state.setupDone` (3 slides curtos da história de Nova Liberdade + botão `Pular intro`, seguida pela tela de escolha de `playerName`, idade e letreiro da loja `shopName` com prévia ao vivo do retrato e placa, além dos botões `Entrar + Abrir Guia` e `Abrir portas do Distrito 3`);
+  - `src/components/QuickGuide.tsx` e `src/components/quickGuide.css`: reformulado o Guia Rápido em modal limpo de 4 abas (`Começo`, `Na Loja (Box 07)`, `Na Rua & Controles` e `História`), explicando em linguagem simples onde clicar dentro da loja, o papel de cada ferramenta, controles no PC/celular, lugares dos distritos e atalho direto `Editar Nome / Loja`. Removido o antigo botão flutuante do canto inferior para não conflitar com os controles touch no mobile;
+  - `src/App.tsx` e `src/scenes/District04Scene.tsx`: adicionado botão compacto `Guia` na barra superior (`.um-actions` e `.um-d04-header`) e formulário inline **`Editar nome / loja`** dentro da Ficha do Jogador (`showProfileMenu`, canto superior esquerdo), permitindo renomear personagem e fachada a qualquer momento sem perder o save.
+- **Arquivos afetados:** `src/components/StoryIntroOnboarding.tsx`, `src/components/QuickGuide.tsx`, `src/components/quickGuide.css`, `src/App.tsx`, `src/scenes/District04Scene.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `cmd /c "npx tsc --noEmit && npm run build"` aprovado com `0` erros (`1619` módulos); auditoria em `dist/` confirmou ausência de arquivos bloqueados; produção ao vivo em `https://undermarket-web.vercel.app/` retornou HTTP `200` (bundle `index-CNVqYwuR.js`) e `404` em `/objetos_refino.html`.
+- **Commit / Deploy:** Vercel Produção: https://undermarket-web.vercel.app (deploy `dpl_6mChSKwdhAJEox4MDb4oAsL9g3M3`) + GitHub `main`.
+
 ## [2026-12-13 00:48] — Elevador Diegético (Painel na Parede + Cartazes + Silhuetas na Porta) & Controles Touch Mobile
 - **Responsável:** Agente Mestre / Orquestrador
 - **Pedido:** Remover a barra inferior de informações/botões do Elevador, colocar painel de andares em uma parede, cartazes e informações na outra parede, silhuetas de pessoas andando na rua através da porta do elevador até o fechamento da porta, e adaptar controles por toque para caminhar na rua no mobile.

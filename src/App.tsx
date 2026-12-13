@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { QuickGuide } from './components/QuickGuide';
+import { StoryIntroOnboarding } from './components/StoryIntroOnboarding';
 import {
   Building2,
   ChevronDown,
@@ -7,12 +8,14 @@ import {
   Cpu,
   EyeOff,
   Hammer,
+  HelpCircle,
   MapPin,
   Moon,
   Newspaper,
   Package,
   PanelRightClose,
   PanelRightOpen,
+  PencilLine,
   Save,
   ScanLine,
   Search,
@@ -177,6 +180,10 @@ export function App() {
   const [activeStreetNpcId, setActiveStreetNpcId] = useState<string | null>(null);
   const [nearbyStreetNpcId, setNearbyStreetNpcId] = useState<string | null>(null);
   const [forceTouchControls, setForceTouchControls] = useState<boolean>(false);
+  const [showQuickGuide, setShowQuickGuide] = useState<boolean>(false);
+  const [editingProfileNames, setEditingProfileNames] = useState<boolean>(false);
+  const [draftPlayerName, setDraftPlayerName] = useState<string>('');
+  const [draftShopName, setDraftShopName] = useState<string>('');
   const [streetNpcNodeId, setStreetNpcNodeId] = useState<string>('lisa_root');
   const [client, setClientState] = useState<ClientEncounter | null>(null);
   const [arrivingClient, setArrivingClient] = useState<ClientEncounter | null>(null);
@@ -1974,10 +1981,13 @@ export function App() {
             type="button"
             className={`um-avatar-btn ${showProfileMenu ? 'is-active' : ''}`}
             aria-label="Ficha do personagem"
-            title={`${state.playerName || 'Ficha do personagem'} · Ver status completo`}
+            title={`${state.playerName || 'Ficha do personagem'} · Ver status ou renomear`}
             onClick={() => {
               setShowSettingsMenu(false);
-              setShowProfileMenu((prev) => !prev);
+              setShowProfileMenu((prev) => {
+                if (prev) setEditingProfileNames(false);
+                return !prev;
+              });
             }}
           >
             <PixelPlayerAvatar size={32} name={state.playerName} appearance={state.playerAppearance} />
@@ -2079,6 +2089,87 @@ export function App() {
                   </span>
                 </div>
               </div>
+
+              {!editingProfileNames ? (
+                <button
+                  type="button"
+                  className="um-btn"
+                  style={{ width: '100%', justifyContent: 'center' }}
+                  onClick={() => {
+                    setDraftPlayerName(state.playerName);
+                    setDraftShopName(state.shopName);
+                    setEditingProfileNames(true);
+                  }}
+                >
+                  <PencilLine size={13} />
+                  <span>Editar nome / loja</span>
+                </button>
+              ) : (
+                <form
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                    padding: '8px 10px',
+                    background: 'var(--bg-void)',
+                    border: '1px solid var(--accent-cyan)',
+                    borderRadius: 2,
+                  }}
+                  onKeyDown={(e) => e.stopPropagation()}
+                  onKeyUp={(e) => e.stopPropagation()}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const cleanPlayer = draftPlayerName.trim() || 'Davi';
+                    const cleanShop = draftShopName.trim() || 'SUA LOJA · BOX 07';
+                    setState((p) => ({
+                      ...p,
+                      playerName: cleanPlayer,
+                      shopName: cleanShop,
+                    }));
+                    setEditingProfileNames(false);
+                    playStepClick();
+                    notify(`Atualizado: ${cleanPlayer} · "${cleanShop}"`);
+                  }}
+                >
+                  <label htmlFor="edit-player-name" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    Nome do personagem
+                  </label>
+                  <input
+                    id="edit-player-name"
+                    className="um-input"
+                    maxLength={28}
+                    value={draftPlayerName}
+                    onChange={(e) => setDraftPlayerName(e.target.value)}
+                  />
+                  <label htmlFor="edit-shop-name" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                    Letreiro / nome da loja
+                  </label>
+                  <input
+                    id="edit-shop-name"
+                    className="um-input"
+                    maxLength={36}
+                    value={draftShopName}
+                    onChange={(e) => setDraftShopName(e.target.value)}
+                  />
+                  <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', marginTop: 2 }}>
+                    <button
+                      type="button"
+                      className="um-btn"
+                      style={{ padding: '4px 9px', fontSize: 11 }}
+                      onClick={() => setEditingProfileNames(false)}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="submit"
+                      className="um-btn um-btn-primary"
+                      style={{ padding: '4px 10px', fontSize: 11 }}
+                    >
+                      Salvar
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           )}
         </div>
@@ -2134,6 +2225,19 @@ export function App() {
           >
             <Moon size={14} />
             <span>Encerrar Dia</span>
+          </button>
+          <button
+            type="button"
+            className={`um-btn ${showQuickGuide ? 'um-btn-cyan' : ''}`}
+            onClick={() => {
+              setShowProfileMenu(false);
+              setShowSettingsMenu(false);
+              setShowQuickGuide(true);
+            }}
+            title="Abrir Guia Rápido: onde fica cada coisa, história e controles"
+          >
+            <HelpCircle size={14} />
+            <span>Guia</span>
           </button>
           <button
             type="button"
@@ -2363,78 +2467,30 @@ export function App() {
           tired={state.tired}
         />
 
-        {/* First-run Player Name & Inherited Shop Setup (Lore Confirmado) */}
+        {/* First-run Short Story Intro + Player Name & Shop Sign Setup */}
         {!state.setupDone && (
-          <div className="um-modal-backdrop">
-            <div className="um-modal" style={{ maxWidth: 560 }}>
-              <div className="um-modal-header">
-                <div className="um-modal-title">
-                  <Building2 size={18} color="#E29A3C" />
-                  <span>Distrito 3 · Herança da Loja</span>
-                </div>
-              </div>
-              <div className="um-modal-body">
-                <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.55 }}>
-                  Você sonhava em ser Coletor na superfície, mas após a morte do seu avô herdou esta loja humilde no subsolo do Distrito 3. Ela começa sem dívidas e com a vitrine vazia, mas o aluguel diário de Cr$ {state.rentPerDay} precisa ser pago ao fim de cada expediente.
-                </p>
-                <div className="um-section">
-                  <div style={{ display: 'flex', gap: 10 }}>
-                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <label htmlFor="player-name" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                        Seu nome
-                      </label>
-                      <input
-                        id="player-name"
-                        className="um-input"
-                        value={state.playerName}
-                        onChange={(e) => setState((p) => ({ ...p, playerName: e.target.value }))}
-                      />
-                    </div>
-                    <div style={{ width: 96, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                      <label htmlFor="player-age" style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                        Idade
-                      </label>
-                      <input
-                        id="player-age"
-                        type="number"
-                        min={14}
-                        max={85}
-                        className="um-input"
-                        value={state.playerAge ?? 19}
-                        onChange={(e) =>
-                          setState((p) => ({
-                            ...p,
-                            playerAge: Math.max(14, Math.min(85, Number(e.target.value) || 19)),
-                          }))
-                        }
-                      />
-                    </div>
-                  </div>
-                  <label htmlFor="shop-sign" style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 6 }}>
-                    Letreiro da loja
-                  </label>
-                  <input
-                    id="shop-sign"
-                    className="um-input"
-                    value={state.shopName}
-                    onChange={(e) => setState((p) => ({ ...p, shopName: e.target.value }))}
-                  />
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                  <button
-                    type="button"
-                    className="um-btn um-btn-primary"
-                    onClick={() => {
-                      playDoorEnter();
-                      setState((p) => ({ ...p, setupDone: true }));
-                    }}
-                  >
-                    Abrir portas do Distrito 3
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
+          <StoryIntroOnboarding
+            playerName={state.playerName}
+            playerAge={state.playerAge ?? 19}
+            shopName={state.shopName}
+            rentPerDay={state.rentPerDay}
+            playerAppearance={state.playerAppearance}
+            onChangePlayerName={(name) => setState((p) => ({ ...p, playerName: name }))}
+            onChangePlayerAge={(age) => setState((p) => ({ ...p, playerAge: age }))}
+            onChangeShopName={(shop) => setState((p) => ({ ...p, shopName: shop }))}
+            onComplete={(openGuideAfter) => {
+              playDoorEnter();
+              setState((p) => ({
+                ...p,
+                playerName: p.playerName.trim() || 'Davi',
+                shopName: p.shopName.trim() || 'SUA LOJA · BOX 07',
+                setupDone: true,
+              }));
+              if (openGuideAfter) {
+                setShowQuickGuide(true);
+              }
+            }}
+          />
         )}
 
         {/* Subterranean Map (Nova Liberdade Cavern Network) */}
@@ -4894,6 +4950,7 @@ export function App() {
               setActiveLoc('elevador_meio');
             }}
             onOpenMap={() => setShowMap(true)}
+            onOpenGuide={() => setShowQuickGuide(true)}
             onAdvanceTime={(hours) => advanceTime(hours)}
             onUpdateMoney={(delta) =>
               setState((prev) => ({ ...prev, money: Math.max(0, prev.money + delta) }))
@@ -5250,7 +5307,19 @@ export function App() {
           <span className="um-kbd">Shift</span> <span className="um-kbd">E</span>
         </div>
       </footer>
-      {!inMainMenu && state.setupDone && <QuickGuide />}
+      {!inMainMenu && state.setupDone && (
+        <QuickGuide
+          isOpen={showQuickGuide}
+          onClose={() => setShowQuickGuide(false)}
+          onOpenRename={() => {
+            setShowQuickGuide(false);
+            setDraftPlayerName(state.playerName);
+            setDraftShopName(state.shopName);
+            setEditingProfileNames(true);
+            setShowProfileMenu(true);
+          }}
+        />
+      )}
     </div>
   );
 }
