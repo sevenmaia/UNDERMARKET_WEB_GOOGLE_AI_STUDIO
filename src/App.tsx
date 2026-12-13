@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Building2,
   Cpu,
+  EyeOff,
+  Hammer,
   MapPin,
   Moon,
   Newspaper,
@@ -10,6 +12,7 @@ import {
   ScanLine,
   Search,
   Settings,
+  ShieldAlert,
   ShieldCheck,
   Sparkles,
   Tag,
@@ -74,6 +77,22 @@ import { SubterraneanMapModal } from './components/SubterraneanMapModal';
 import { BackpackModal } from './components/BackpackModal';
 import { ClientDialogueModal } from './components/ClientDialogueModal';
 import { ExpandedMatModal } from './components/ExpandedMatModal';
+import { LabelerModal } from './components/LabelerModal';
+import { GuardInspectionModal, type GuardModalPayload } from './components/GuardInspectionModal';
+import { InteractiveToolBenchModal } from './components/InteractiveToolBenchModal';
+import type { InteractiveBenchTool } from './engine/workbenchMinigame';
+import {
+  applyLabelerAction,
+  computeDismantleYield,
+  computeSuspectReportReward,
+  evaluateGuardInspection,
+  generateWantedAlert,
+  getItemLegalityStatus,
+  HIDDEN_STASH_CAPACITY,
+  HIDDEN_STASH_COST,
+  LABELER_COSTS,
+  shouldTriggerGuardEvent,
+} from './engine/inspectionEngine';
 import { MainMenu } from './scenes/MainMenu';
 import { TrainCarriageScene } from './scenes/TrainCarriageScene';
 import { ElevatorScene } from './scenes/ElevatorScene';
@@ -115,6 +134,11 @@ function loadInitialState(): GameState {
       licenses: { ...base.licenses, ...(parsed.licenses ?? {}) },
       npcRelationships: { ...base.npcRelationships, ...(parsed.npcRelationships ?? {}) },
       inventory: Array.isArray(parsed.inventory) ? parsed.inventory : base.inventory,
+      hiddenStashUnlocked: parsed.hiddenStashUnlocked ?? base.hiddenStashUnlocked,
+      guardHeat: parsed.guardHeat ?? base.guardHeat,
+      wantedAlert: parsed.wantedAlert ?? base.wantedAlert,
+      lastInspectionDay: parsed.lastInspectionDay ?? base.lastInspectionDay,
+      dealsSinceInspection: parsed.dealsSinceInspection ?? base.dealsSinceInspection,
     };
   } catch {
     return createDefaultState();
@@ -166,6 +190,9 @@ export function App() {
   const [showSettingsMenu, setShowSettingsMenu] = useState(false);
   const [showBackpackModal, setShowBackpackModal] = useState(false);
   const [showExpandedMatModal, setShowExpandedMatModal] = useState(false);
+  const [showLabelerModal, setShowLabelerModal] = useState(false);
+  const [guardModal, setGuardModal] = useState<GuardModalPayload | null>(null);
+  const [interactiveBenchTool, setInteractiveBenchTool] = useState<InteractiveBenchTool | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
 
   const handleUpgradeBackpack = () => {
@@ -452,7 +479,14 @@ export function App() {
         target?.tagName === 'SELECT' ||
         Boolean(target?.isContentEditable);
 
-      if (!isTyping && !inMainMenu && state.setupDone) {
+      if (
+        !isTyping &&
+        !inMainMenu &&
+        state.setupDone &&
+        !showLabelerModal &&
+        !guardModal &&
+        !interactiveBenchTool
+      ) {
         if (e.key === '1' || e.key === '2' || e.key === '3' || e.key === '4') {
           e.preventDefault();
           handleHotbarSlotAction(Number(e.key) - 1);
@@ -467,6 +501,18 @@ export function App() {
       }
 
       if (e.key !== 'Escape') return;
+      if (guardModal) {
+        setGuardModal(null);
+        return;
+      }
+      if (interactiveBenchTool) {
+        setInteractiveBenchTool(null);
+        return;
+      }
+      if (showLabelerModal) {
+        setShowLabelerModal(false);
+        return;
+      }
       if (showBackpackModal) {
         setShowBackpackModal(false);
         return;
@@ -503,6 +549,9 @@ export function App() {
     panelFocus,
     showMap,
     showBackpackModal,
+    showLabelerModal,
+    guardModal,
+    interactiveBenchTool,
     activeStreetNpcId,
     inMainMenu,
     state.setupDone,
@@ -670,8 +719,8 @@ export function App() {
     }
   };
 
-  // Tool actions (shared identically between bottom toolbar & physical desk tools)
-  const handleInspectLupa = () => {
+  // Pure execution callbacks (used directly by interactive tool bench or quick-complete)
+  const executeInspectLupa = () => {
     if (!matItem) return notify('Nenhum objeto no tapete de inspeção.');
     if (!state.tools.lupa) {
       playErrorBuzz();
@@ -691,14 +740,19 @@ export function App() {
       }));
     }
     setPanelFocus('auto');
+    const stolenWarn =
+      matItem.isStolen && !matItem.forgedLegalLabel
+        ? ` · ⚠️ ROUBADO! ${matItem.stolenClue ?? 'Origem suspeita.'}`
+        : '';
     notify(
-      repairEst.needsRepair
+      (repairEst.needsRepair
         ? `Lupa: ${t.conditionLabels[matItem.condition]} · ${matItem.authentic ? 'Lacre íntegro' : 'Adulterado!'} · Vale agora Cr$ ${repairEst.currentValue} · Reparo est. Cr$ ${repairEst.repairCost} · Consertado Cr$ ${repairEst.repairedValue}`
-        : `Lupa: ${t.conditionLabels[matItem.condition]} · ${matItem.authentic ? 'Lacre íntegro' : 'Adulterado!'} · Vale agora Cr$ ${repairEst.currentValue}`,
+        : `Lupa: ${t.conditionLabels[matItem.condition]} · ${matItem.authentic ? 'Lacre íntegro' : 'Adulterado!'} · Vale agora Cr$ ${repairEst.currentValue}`) +
+        stolenWarn,
     );
   };
 
-  const handleScan = () => {
+  const executeScan = () => {
     if (!matItem) return notify('Nenhum objeto no tapete.');
     if (!state.tools.scanner) {
       playErrorBuzz();
@@ -725,7 +779,7 @@ export function App() {
     );
   };
 
-  const handleClean = () => {
+  const executeClean = () => {
     if (!matItem) return notify('Selecione um item na Bandeja ou Bancada para limpar.');
     if (shopMode === 'balcao') {
       return notify('Use a Bancada ou selecione o item na Bandeja para limpar.');
@@ -752,7 +806,7 @@ export function App() {
     notify('Limpeza externa concluída (+10% no valor). Não conserta eletrônica.');
   };
 
-  const handleSolder = () => {
+  const executeSolder = () => {
     if (!matItem) return notify('Selecione um item na Bandeja ou Bancada para soldar.');
     if (shopMode === 'balcao') {
       return notify('Envie o item para a Bancada para realizar soldagem.');
@@ -785,7 +839,7 @@ export function App() {
     notify('Contatos ressoldados na bancada (-1 Suprimento).');
   };
 
-  const handleReplacePart = () => {
+  const executeReplacePart = () => {
     if (!matItem) return notify('Selecione um item na Bandeja ou Bancada para trocar peça.');
     if (shopMode === 'balcao') {
       return notify('Envie o item para a Bancada para substituir componentes.');
@@ -818,30 +872,187 @@ export function App() {
     notify('Componente substituído (-1 Peça). Estado avançou!');
   };
 
+  // Tool actions (open tactile cursor-tool bench with the selected tool in hand)
+  const handleInspectLupa = () => {
+    if (!matItem) return notify('Nenhum objeto no tapete de inspeção.');
+    if (!state.tools.lupa) {
+      playErrorBuzz();
+      return notify('Lupa não equipada.');
+    }
+    setShowExpandedMatModal(false);
+    playRepairClink();
+    setInteractiveBenchTool('lupa');
+  };
+
+  const handleScan = () => {
+    if (!matItem) return notify('Nenhum objeto no tapete.');
+    if (!state.tools.scanner) {
+      playErrorBuzz();
+      return notify('Compre o Scanner na Oficina de Ferramentas.');
+    }
+    setShowExpandedMatModal(false);
+    playRepairClink();
+    setInteractiveBenchTool('scanner');
+  };
+
+  const handleClean = () => {
+    if (!matItem) return notify('Selecione um item na Bandeja ou Bancada para limpar.');
+    if (shopMode === 'balcao') {
+      return notify('Use a Bancada ou selecione o item na Bandeja para limpar.');
+    }
+    if (matItem.cleaned) return notify('Objeto já foi limpo.');
+    if (state.supplies < 1) {
+      playErrorBuzz();
+      return notify('Sem suprimentos de limpeza.');
+    }
+    playRepairClink();
+    setInteractiveBenchTool('spray');
+  };
+
+  const handleSolder = () => {
+    if (!matItem) return notify('Selecione um item na Bandeja ou Bancada para soldar.');
+    if (shopMode === 'balcao') {
+      return notify('Envie o item para a Bancada para realizar soldagem.');
+    }
+    if (!state.tools.solda) {
+      playErrorBuzz();
+      return notify('Compre a Solda na Oficina de Ferramentas.');
+    }
+    if (state.supplies < 1) {
+      playErrorBuzz();
+      return notify('Precisa de 1 Suprimento para soldar.');
+    }
+    playRepairClink();
+    setInteractiveBenchTool('solder');
+  };
+
+  const handleReplacePart = () => {
+    if (!matItem) return notify('Selecione um item na Bandeja ou Bancada para trocar peça.');
+    if (shopMode === 'balcao') {
+      return notify('Envie o item para a Bancada para substituir componentes.');
+    }
+    if (!state.tools.kitReparo) {
+      playErrorBuzz();
+      return notify('Compre o Kit de Reparo na Oficina.');
+    }
+    if (state.parts < 1) {
+      playErrorBuzz();
+      return notify('Sem peças no estoque (compre na Doca ou Ferro-velho).');
+    }
+    playRepairClink();
+    setInteractiveBenchTool('screwdriver');
+  };
+
   const handleLabel = () => {
     if (!matItem) return notify('Selecione um item na Bandeja ou Bancada para etiquetar.');
     if (shopMode === 'balcao') {
-      return notify('Envie o item para a Bancada para aplicar etiqueta.');
+      return notify('Envie o item para a Bancada para usar o Etiquetador.');
     }
     if (!state.tools.etiquetadora) {
       playErrorBuzz();
       return notify('Compre a Etiquetadora na Oficina.');
     }
-    if (matItem.labeled) return notify('Item já está etiquetado.');
+    playRepairClink();
+    setShowLabelerModal(true);
+  };
+
+  const handleConfirmLabeler = (mode: 'standard' | 'brand' | 'forge', customText?: string) => {
+    if (!workbenchItem) {
+      setShowLabelerModal(false);
+      return;
+    }
+    const cost = LABELER_COSTS[mode];
+    if (state.money < cost) {
+      playErrorBuzz();
+      return notify(`Caixa insuficiente (necessário Cr$ ${cost}).`);
+    }
+    const res = applyLabelerAction(workbenchItem, mode, customText);
     setState((prev) => ({
       ...prev,
+      money: prev.money - cost,
+      guardHeat: Math.min(100, (prev.guardHeat ?? 0) + res.heatDelta),
+      dailyStats: {
+        ...prev.dailyStats,
+        preparedToday: prev.dailyStats.preparedToday + 1,
+      },
+      inventory: prev.inventory.map((item) =>
+        item.id === workbenchItem.id ? res.updatedItem : item,
+      ),
+    }));
+    setShowLabelerModal(false);
+    playCoinChime();
+    notify(res.toast);
+  };
+
+  const handleDismantleWorkbenchItem = () => {
+    if (!workbenchItem) return notify('Selecione um item na Bancada para desmanchar.');
+    const targetName = workbenchItem.name;
+    const targetId = workbenchItem.id;
+    const yieldRes = computeDismantleYield(workbenchItem);
+    setState((prev) => ({
+      ...prev,
+      parts: prev.parts + yieldRes.partsGained,
+      supplies: prev.supplies + yieldRes.suppliesGained,
+      inventory: prev.inventory.filter((item) => item.id !== targetId),
       dailyStats: {
         ...prev.dailyStats,
         preparedToday: prev.dailyStats.preparedToday + 1,
       },
     }));
-    updateMatItem((item) => ({
-      ...item,
-      labeled: true,
-      serviceCost: (item.serviceCost ?? 0) + 2,
+    setBancadaMatIds((prev) => prev.filter((id) => id !== targetId));
+    setSelectedWorkbenchId(null);
+    playRepairClink();
+    notify(`${targetName} desmontado em sucata limpa: ${yieldRes.summary}`);
+  };
+
+  const handleUnlockHiddenStash = () => {
+    if (state.hiddenStashUnlocked) return;
+    if (state.money < HIDDEN_STASH_COST) {
+      playErrorBuzz();
+      return notify(`Caixa insuficiente para instalar o Fundo Falso (Cr$ ${HIDDEN_STASH_COST}).`);
+    }
+    setState((prev) => ({
+      ...prev,
+      money: prev.money - HIDDEN_STASH_COST,
+      hiddenStashUnlocked: true,
+    }));
+    playCoinChime();
+    notify(`Fundo Falso instalado sob o balcão (oculta até ${HIDDEN_STASH_CAPACITY} itens das vistorias).`);
+  };
+
+  const handleToggleHiddenStash = (itemId: string) => {
+    const target = state.inventory.find((i) => i.id === itemId);
+    if (!target) return;
+    if (!state.hiddenStashUnlocked) {
+      handleUnlockHiddenStash();
+      return;
+    }
+    const willHide = !target.inHiddenStash;
+    if (willHide) {
+      const hiddenCount = state.inventory.filter((i) => i.inHiddenStash).length;
+      if (hiddenCount >= HIDDEN_STASH_CAPACITY) {
+        playErrorBuzz();
+        return notify(`Fundo Falso lotado (${HIDDEN_STASH_CAPACITY}/${HIDDEN_STASH_CAPACITY} espaços).`);
+      }
+    }
+    setState((prev) => ({
+      ...prev,
+      inventory: prev.inventory.map((i) =>
+        i.id === itemId
+          ? {
+              ...i,
+              inHiddenStash: willHide,
+              inVitrine: willHide ? false : i.inVitrine,
+            }
+          : i,
+      ),
     }));
     playRepairClink();
-    notify('Etiqueta aplicada (+15% valor de referência).');
+    notify(
+      willHide
+        ? `${target.name} ocultado no Fundo Falso (fora da vitrine).`
+        : `${target.name} devolvido ao estoque visível.`,
+    );
   };
 
   const handleWrap = () => {
@@ -1301,22 +1512,23 @@ export function App() {
     }
 
     if (remaining.length === 0) {
-      if (client.relId) {
-        const affinityBoost = client.mood >= 70 ? 10 : 5;
-        const mem =
-          client.mode === 'buy_from_vitrine'
-            ? `Comprou ${entry.item.name} da vitrine por Cr$ ${entry.offerPrice}.`
-            : `Vendeu ${entry.item.name} na bancada por Cr$ ${entry.offerPrice}.`;
-        setState((prev) => {
-          const relRes = recordNpcRelationshipMemory(prev.npcRelationships || {}, client.relId!, affinityBoost, mem, {
-            dealAmount: entry.offerPrice,
-          });
-          return {
-            ...prev,
-            npcRelationships: relRes.updatedRelationships,
-          };
-        });
-      }
+      const affinityBoost = client.mood >= 70 ? 10 : 5;
+      const mem =
+        client.mode === 'buy_from_vitrine'
+          ? `Comprou ${entry.item.name} da vitrine por Cr$ ${entry.offerPrice}.`
+          : `Vendeu ${entry.item.name} na bancada por Cr$ ${entry.offerPrice}.`;
+      setState((prev) => {
+        const relRes = client.relId
+          ? recordNpcRelationshipMemory(prev.npcRelationships || {}, client.relId, affinityBoost, mem, {
+              dealAmount: entry.offerPrice,
+            })
+          : null;
+        return {
+          ...prev,
+          dealsSinceInspection: (prev.dealsSinceInspection ?? 0) + 1,
+          npcRelationships: relRes ? relRes.updatedRelationships : prev.npcRelationships,
+        };
+      });
       advanceTime(1);
       setClient(null);
     } else {
@@ -1373,22 +1585,23 @@ export function App() {
     }
     advanceTime(1);
 
-    if (client.relId) {
-      const affinityBoost = client.mood >= 70 ? 14 : 7;
-      const mem =
-        client.mode === 'buy_from_vitrine'
-          ? `Comprou lote de ${client.items.length} itens da vitrine por Cr$ ${totalOffer}.`
-          : `Vendeu lote de ${client.items.length} peças na bancada por Cr$ ${totalOffer}.`;
-      setState((prev) => {
-        const relRes = recordNpcRelationshipMemory(prev.npcRelationships || {}, client.relId!, affinityBoost, mem, {
-          dealAmount: totalOffer,
-        });
-        return {
-          ...prev,
-          npcRelationships: relRes.updatedRelationships,
-        };
-      });
-    }
+    const affinityBoost = client.mood >= 70 ? 14 : 7;
+    const mem =
+      client.mode === 'buy_from_vitrine'
+        ? `Comprou lote de ${client.items.length} itens da vitrine por Cr$ ${totalOffer}.`
+        : `Vendeu lote de ${client.items.length} peças na bancada por Cr$ ${totalOffer}.`;
+    setState((prev) => {
+      const relRes = client.relId
+        ? recordNpcRelationshipMemory(prev.npcRelationships || {}, client.relId, affinityBoost, mem, {
+            dealAmount: totalOffer,
+          })
+        : null;
+      return {
+        ...prev,
+        dealsSinceInspection: (prev.dealsSinceInspection ?? 0) + 1,
+        npcRelationships: relRes ? relRes.updatedRelationships : prev.npcRelationships,
+      };
+    });
 
     // Reputation reward based on client satisfaction & fair dealing
     const repDelta = client.mood >= 70 ? 12 : client.mood >= 45 ? 7 : 3;
@@ -1447,6 +1660,7 @@ export function App() {
       coffeeSipsToday: 0,
       dailyStats: { ...DEFAULT_DAILY_STATS },
       activeBulletinId: nextBulletin.id,
+      guardHeat: Math.max(0, (prev.guardHeat ?? 0) - 15),
       lastSummary: rentMsg,
     }));
     engineRef.current?.setStaminaState(state.maxStamina, false);
@@ -1454,6 +1668,108 @@ export function App() {
     setPanelFocus('auto');
     playDoorEnter();
     notify(`Expediente encerrado. Dia ${state.day + 1} iniciado.`);
+  };
+
+  const handleReportSuspectToGuard = () => {
+    if (!client || client.mode !== 'sell_to_shop') return;
+    const outcome = computeSuspectReportReward(client, state.wantedAlert);
+    if (outcome.stolenNames.length === 0) {
+      playErrorBuzz();
+      return notify('Passe a Lupa para comprovar item roubado antes de acionar a Guarda.');
+    }
+    const repUpdate = applyReputationDelta(
+      state.reputationStars ?? 1,
+      state.reputationPoints ?? 0,
+      outcome.rewardReputation,
+    );
+    setState((prev) => {
+      const relRes = recordNpcRelationshipMemory(
+        prev.npcRelationships || {},
+        'guarda_distrito',
+        10,
+        `Delatou suspeito com carga roubada (${outcome.stolenNames.join(', ')}) no Box 07.`,
+      );
+      return {
+        ...prev,
+        money: prev.money + outcome.rewardMoney,
+        guardHeat: Math.max(0, (prev.guardHeat ?? 0) + outcome.heatDelta),
+        wantedAlert: outcome.matchedAlert ? null : prev.wantedAlert,
+        reputationStars: repUpdate.nextStars,
+        reputationPoints: repUpdate.nextPoints,
+        reputationPointsToNext: repUpdate.pointsToNext,
+        npcRelationships: relRes.updatedRelationships,
+      };
+    });
+    setClient(null);
+    playCoinChime();
+    notify(
+      `Sgt. Braga recolheu ${outcome.stolenNames.join(', ')}! Recompensa: +Cr$ ${outcome.rewardMoney} (+${outcome.rewardReputation} pts Reputação).`,
+    );
+  };
+
+  const handleCallNextClient = () => {
+    if (!state.shopOpen) {
+      playErrorBuzz();
+      return notify('Abra a porta da loja primeiro para atender clientes.');
+    }
+    if (client !== null) {
+      playErrorBuzz();
+      return notify('Já há um cliente no balcão.');
+    }
+
+    const guardEvent = shouldTriggerGuardEvent(state);
+    if (guardEvent === 'wanted_alert') {
+      const alert = generateWantedAlert(state.day);
+      setState((prev) => ({ ...prev, wantedAlert: alert, dealsSinceInspection: 0 }));
+      setGuardModal({ kind: 'alert', alert });
+      playDoorEnter();
+      notify('Sgt. Braga passou no Box 07 com um informe policial.');
+      return;
+    }
+
+    if (guardEvent === 'inspection') {
+      const outcome = evaluateGuardInspection(state, (item) => computeItemValue(item, bulletin).total);
+      const repUpdate = applyReputationDelta(
+        state.reputationStars ?? 1,
+        state.reputationPoints ?? 0,
+        outcome.report.reputationDelta,
+      );
+      const confiscatedSet = new Set(outcome.confiscatedIds);
+      const stripSet = new Set(outcome.stripFromVitrineIds);
+
+      setState((prev) => ({
+        ...prev,
+        money: Math.max(0, prev.money - outcome.report.totalFine),
+        inventory: prev.inventory
+          .filter((i) => !confiscatedSet.has(i.id))
+          .map((i) => (stripSet.has(i.id) ? { ...i, inVitrine: false } : i)),
+        guardHeat: outcome.nextHeat,
+        lastInspectionDay: prev.day,
+        dealsSinceInspection: 0,
+        reputationStars: repUpdate.nextStars,
+        reputationPoints: repUpdate.nextPoints,
+        reputationPointsToNext: repUpdate.pointsToNext,
+      }));
+      if (selectedWorkbenchId && confiscatedSet.has(selectedWorkbenchId)) {
+        setSelectedWorkbenchId(null);
+      }
+      setBancadaMatIds((prev) => prev.filter((id) => !confiscatedSet.has(id)));
+      setGuardModal({ kind: 'inspection', report: outcome.report });
+      if (outcome.report.cleanPass) {
+        playCoinChime();
+        notify('Vistoria da Guarda concluída sem irregularidades!');
+      } else {
+        playErrorBuzz();
+        notify(`Vistoria UV aplicou multa de Cr$ ${outcome.report.totalFine}.`);
+      }
+      return;
+    }
+
+    setPanelFocus('auto');
+    setClient(generateClientEncounter(state));
+    setInspectorOpen(true);
+    playDoorEnter();
+    notify('Cliente chamado para o balcão.');
   };
 
   const handleScavengeDump = () => {
@@ -1556,7 +1872,9 @@ export function App() {
     return 'um-state-mint';
   };
 
-  const vitrineItems = state.inventory.filter((i) => i.inVitrine);
+  const vitrineItems = state.inventory.filter((i) => i.inVitrine && !i.inHiddenStash);
+  const hiddenStashCount = state.inventory.filter((i) => i.inHiddenStash).length;
+  const guardHeat = state.guardHeat ?? 0;
   const staminaPct = Math.max(0, Math.min(100, Math.round((state.stamina / state.maxStamina) * 100)));
   const staminaColor = state.tired ? '#A84742' : staminaPct < 35 ? '#E29A3C' : '#79883D';
   const matAppraisal = matItem ? computeItemValue(matItem, bulletin) : null;
@@ -2271,6 +2589,40 @@ export function App() {
 
               {/* Right Dynamic Contextual Inspector (changes automatically with center scene & interaction) */}
               <aside className="um-shop-inspector" aria-live="polite">
+                {(guardHeat > 0 || state.wantedAlert || state.hiddenStashUnlocked) && (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 5,
+                      padding: '6px 9px',
+                      marginBottom: 8,
+                      background: 'var(--bg-void)',
+                      border: state.wantedAlert ? '1px solid #E29A3C' : '1px solid var(--border-steel)',
+                      borderRadius: 2,
+                      fontSize: 11,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 5, color: guardHeat >= 50 ? '#EF4444' : '#E29A3C', fontWeight: 700 }}>
+                        <ShieldAlert size={13} />
+                        Atenção Guarda: {guardHeat}%
+                      </span>
+                      {state.hiddenStashUnlocked && (
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#57C8C5' }}>
+                          <EyeOff size={12} />
+                          Fundo Falso {hiddenStashCount}/{HIDDEN_STASH_CAPACITY}
+                        </span>
+                      )}
+                    </div>
+                    {state.wantedAlert && (
+                      <div style={{ color: '#FEF3C7', fontSize: 11, lineHeight: 1.35 }}>
+                        <strong style={{ color: '#E29A3C' }}>Procurado ({state.wantedAlert.category}):</strong>{' '}
+                        {state.wantedAlert.originDistrict} · Bônus Cr$ {state.wantedAlert.rewardMoney}
+                      </div>
+                    )}
+                  </div>
+                )}
                 {panelFocus === 'tasks' ? (
                   /* ESTADO E — Prancheta "TAREFAS DO DIA" */
                   <>
@@ -2427,6 +2779,23 @@ export function App() {
                           {state.supplies}
                         </span>
                       </div>
+                      <div className="um-ctx-kv">
+                        <span>Fundo Falso do Balcão</span>
+                        {state.hiddenStashUnlocked ? (
+                          <span className="um-ctx-kv-val" style={{ color: '#57C8C5' }}>
+                            {hiddenStashCount}/{HIDDEN_STASH_CAPACITY} ocultos
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="um-btn um-btn-cyan"
+                            style={{ padding: '2px 7px', fontSize: 10 }}
+                            onClick={handleUnlockHiddenStash}
+                          >
+                            Instalar (Cr$ {HIDDEN_STASH_COST})
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     {state.inventory.length === 0 ? (
@@ -2435,6 +2804,7 @@ export function App() {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto', flex: 1 }}>
                         {state.inventory.map((it) => {
                           const refVal = computeItemValue(it, bulletin).total;
+                          const legality = getItemLegalityStatus(it, state.licenses, true);
                           return (
                             <div key={it.id} className="um-task-card">
                               <div className="um-ctx-item-row">
@@ -2449,9 +2819,12 @@ export function App() {
                                     </span>{' '}
                                     · Cr$ {refVal}
                                   </div>
+                                  <div className="um-meta-line" style={{ color: legality.color, fontWeight: 700 }}>
+                                    [{legality.label}]{it.inHiddenStash ? ' · [FUNDO FALSO]' : ''}
+                                  </div>
                                 </div>
                               </div>
-                              <div style={{ display: 'flex', gap: 6, marginTop: 6 }}>
+                              <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
                                 <button
                                   type="button"
                                   className="um-btn um-btn-primary"
@@ -2474,13 +2847,30 @@ export function App() {
                                     setState((p) => ({
                                       ...p,
                                       inventory: p.inventory.map((row) =>
-                                        row.id === it.id ? { ...row, inVitrine: !row.inVitrine } : row,
+                                        row.id === it.id
+                                          ? {
+                                              ...row,
+                                              inVitrine: !row.inVitrine,
+                                              inHiddenStash: !row.inVitrine ? false : row.inHiddenStash,
+                                            }
+                                          : row,
                                       ),
                                     }));
                                   }}
                                 >
                                   {it.inVitrine ? t.removeFromVitrine : t.putInVitrine}
                                 </button>
+                                {state.hiddenStashUnlocked && (
+                                  <button
+                                    type="button"
+                                    className={`um-btn ${it.inHiddenStash ? 'um-btn-cyan' : ''}`}
+                                    style={{ padding: '4px 7px', fontSize: 10 }}
+                                    onClick={() => handleToggleHiddenStash(it.id)}
+                                    title="Esconder ou retirar do Fundo Falso (protege contra vistorias)"
+                                  >
+                                    {it.inHiddenStash ? 'Revelar' : 'Esconder'}
+                                  </button>
+                                )}
                               </div>
                             </div>
                           );
@@ -2737,16 +3127,32 @@ export function App() {
                   /* ESTADO D — Bancada de Reparo & Inspeção */
                   <>
                     <div className="um-inspector-header">
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                         <span className="um-ctx-kicker">Bancada de Reparo</span>
-                        <button
-                          type="button"
-                          className="um-btn"
-                          style={{ padding: '3px 8px', fontSize: 11 }}
-                          onClick={() => setShopMode('balcao')}
-                        >
-                          Voltar ao Balcão
-                        </button>
+                        <div style={{ display: 'flex', gap: 4 }}>
+                          {workbenchItem && (
+                            <button
+                              type="button"
+                              className="um-btn um-btn-cyan"
+                              style={{ padding: '3px 8px', fontSize: 11 }}
+                              onClick={() => {
+                                playRepairClink();
+                                setInteractiveBenchTool(!workbenchItem.cleaned ? 'spray' : 'lupa');
+                              }}
+                              title="Pegar ferramentas reais com o cursor na Mesa Tátil"
+                            >
+                              Mesa Tátil
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="um-btn"
+                            style={{ padding: '3px 8px', fontSize: 11 }}
+                            onClick={() => setShopMode('balcao')}
+                          >
+                            Voltar ao Balcão
+                          </button>
+                        </div>
                       </div>
                       <span className="um-inspector-name">
                         {workbenchItem ? workbenchItem.name : 'Bancada Vazia'}
@@ -2758,20 +3164,28 @@ export function App() {
 
                     {workbenchItem ? (
                       <>
-                        <div className="um-ctx-item-row">
-                          <div className="um-ctx-item-thumb">
-                            <PixelCounterItem item={workbenchItem} category={workbenchItem.category} showSlotBadge={true} />
-                          </div>
-                          <div>
-                            <div className="um-inspector-item-title">{workbenchItem.name}</div>
-                            <div className="um-meta-line">
-                              <span className={conditionClass(workbenchItem.condition)}>
-                                {t.conditionLabels[workbenchItem.condition]}
-                              </span>{' '}
-                              · {workbenchItem.category}
+                        {(() => {
+                          const benchLegality = getItemLegalityStatus(workbenchItem, state.licenses, true);
+                          return (
+                            <div className="um-ctx-item-row">
+                              <div className="um-ctx-item-thumb">
+                                <PixelCounterItem item={workbenchItem} category={workbenchItem.category} showSlotBadge={true} />
+                              </div>
+                              <div>
+                                <div className="um-inspector-item-title">{workbenchItem.name}</div>
+                                <div className="um-meta-line">
+                                  <span className={conditionClass(workbenchItem.condition)}>
+                                    {t.conditionLabels[workbenchItem.condition]}
+                                  </span>{' '}
+                                  · {workbenchItem.category}
+                                </div>
+                                <div className="um-meta-line" style={{ color: benchLegality.color, fontWeight: 700 }}>
+                                  [{benchLegality.label}]{workbenchItem.inHiddenStash ? ' · [FUNDO FALSO]' : ''}
+                                </div>
+                              </div>
                             </div>
-                          </div>
-                        </div>
+                          );
+                        })()}
 
                         <div className="um-inspector-block">
                           {!workbenchItem.inspectedLupa ? (
@@ -2885,6 +3299,55 @@ export function App() {
                             <span className={`um-step-chip ${workbenchItem.labeled ? 'done' : ''}`}>Etiqueta</span>
                             <span className={`um-step-chip ${workbenchItem.wrapped ? 'done' : ''}`}>Embalagem</span>
                           </div>
+                          {(() => {
+                            const dismantleEst = computeDismantleYield(workbenchItem);
+                            return (
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+                                <button
+                                  type="button"
+                                  className="um-btn um-btn-cyan"
+                                  style={{ padding: '4px 8px', fontSize: 11, flex: 1 }}
+                                  onClick={handleLabel}
+                                  title={state.tools.etiquetadora ? 'Abrir Etiquetador (preço, marca ou selo falso)' : 'Compre a Etiquetadora na Oficina'}
+                                >
+                                  Etiquetador
+                                </button>
+                                <button
+                                  type="button"
+                                  className="um-btn um-btn-danger"
+                                  style={{ padding: '4px 8px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                                  onClick={handleDismantleWorkbenchItem}
+                                  title={`Desmanchar item em peças limpas (${dismantleEst.summary})`}
+                                >
+                                  <Hammer size={12} />
+                                  Desmanchar (+{dismantleEst.partsGained}P)
+                                </button>
+                                {state.hiddenStashUnlocked ? (
+                                  <button
+                                    type="button"
+                                    className={`um-btn ${workbenchItem.inHiddenStash ? 'um-btn-cyan' : ''}`}
+                                    style={{ padding: '4px 8px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                                    onClick={() => handleToggleHiddenStash(workbenchItem.id)}
+                                    title="Esconder ou retirar do Fundo Falso do balcão"
+                                  >
+                                    <EyeOff size={12} />
+                                    {workbenchItem.inHiddenStash ? 'No Fundo Falso' : 'Fundo Falso'}
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="um-btn"
+                                    style={{ padding: '4px 8px', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                                    onClick={handleUnlockHiddenStash}
+                                    title="Instalar compartimento secreto sob o balcão (oculta até 3 itens)"
+                                  >
+                                    <EyeOff size={12} />
+                                    Instalar Fundo Falso (Cr$ {HIDDEN_STASH_COST})
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })()}
                           {workbenchItem.prefersOriginal && (
                             <div className="um-inspector-clue" style={{ color: 'var(--accent-amber)' }}>
                               Nota: colecionadores podem preferir esta relíquia sem reparo moderno.
@@ -3038,11 +3501,7 @@ export function App() {
                         type="button"
                         className="um-btn um-btn-primary"
                         disabled={!state.shopOpen}
-                        onClick={() => {
-                          setPanelFocus('auto');
-                          setClient(generateClientEncounter(state));
-                          setInspectorOpen(true);
-                        }}
+                        onClick={handleCallNextClient}
                       >
                         {t.serveCustomer}
                       </button>
@@ -3242,6 +3701,9 @@ export function App() {
                                         'Avaliar com Lupa'
                                       )}
                                       {entry.item.inspectedLupa && !entry.item.authentic ? ' · Adulterado!' : ''}
+                                      {entry.item.inspectedLupa && entry.item.isStolen && !entry.item.forgedLegalLabel && (
+                                        <strong style={{ color: '#EF4444' }}> · [ROUBADO]</strong>
+                                      )}
                                     </div>
                                   </div>
                                   <span
@@ -3309,6 +3771,24 @@ export function App() {
                             >
                               Lupa: {selItem.externalWear}{' '}
                               {selItem.authentic ? '(Lacre íntegro)' : '(Adulteração!)'}
+                            </div>
+                          )}
+
+                          {selItem.inspectedLupa && selItem.isStolen && !selItem.forgedLegalLabel && (
+                            <div
+                              className="um-inspector-clue"
+                              style={{
+                                color: '#FCA5A5',
+                                background: '#261116',
+                                border: '1px solid #991B1B',
+                                padding: '6px 8px',
+                                borderRadius: 2,
+                              }}
+                            >
+                              <strong style={{ color: '#EF4444' }}>
+                                ALERTA DA LUPA — ITEM ROUBADO ({selItem.stolenOriginDistrict ?? 'D03'}):
+                              </strong>{' '}
+                              {selItem.stolenClue} Pode ser delatado à Guarda, desmontado em peças limpas ou ocultado no Fundo Falso.
                             </div>
                           )}
 
@@ -3551,6 +4031,29 @@ export function App() {
                         </div>
 
                         <div className="um-inspector-actions">
+                          {client.items.some((e) => e.item.inspectedLupa && e.item.isStolen) && (() => {
+                            const repReward = computeSuspectReportReward(client, state.wantedAlert);
+                            return (
+                              <button
+                                type="button"
+                                className="um-btn um-btn-danger"
+                                style={{
+                                  borderColor: '#EF4444',
+                                  background: 'rgba(153, 27, 27, 0.35)',
+                                  color: '#FECACA',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: 6,
+                                }}
+                                onClick={handleReportSuspectToGuard}
+                              >
+                                <ShieldAlert size={14} />
+                                Delatar Suspeito à Guarda (+Cr$ {repReward.rewardMoney}
+                                {repReward.matchedAlert ? ' · ALERTA ATIVO!' : ''})
+                              </button>
+                            );
+                          })()}
                           {client.items.length > 1 ? (
                             <>
                               <button
@@ -4011,21 +4514,7 @@ export function App() {
                 type="button"
                 className={`um-tool-btn ${!state.shopOpen || client !== null ? 'is-locked' : ''}`}
                 disabled={!state.shopOpen || client !== null}
-                onClick={() => {
-                  if (!state.shopOpen) {
-                    playErrorBuzz();
-                    return notify('Abra a porta da loja primeiro para atender clientes.');
-                  }
-                  if (client !== null) {
-                    playErrorBuzz();
-                    return notify('Já há um cliente no balcão.');
-                  }
-                  setPanelFocus('auto');
-                  setClient(generateClientEncounter(state));
-                  setInspectorOpen(true);
-                  playDoorEnter();
-                  notify('Cliente chamado para o balcão.');
-                }}
+                onClick={handleCallNextClient}
                 title={!state.shopOpen ? 'Loja fechada' : client !== null ? 'Cliente já no balcão' : 'Chamar próximo cliente'}
               >
                 <Users size={19} color={state.shopOpen && !client ? '#57C8C5' : '#A99AA8'} />
@@ -4132,7 +4621,13 @@ export function App() {
                   setState((p) => ({
                     ...p,
                     inventory: p.inventory.map((i) =>
-                      i.id === id ? { ...i, inVitrine: !i.inVitrine } : i,
+                      i.id === id
+                        ? {
+                            ...i,
+                            inVitrine: !i.inVitrine,
+                            inHiddenStash: !i.inVitrine ? false : i.inHiddenStash,
+                          }
+                        : i,
                     ),
                   }))
                 }
@@ -4147,6 +4642,37 @@ export function App() {
                 conditionLabel={(c) => t.conditionLabels[c]}
               />
             )}
+
+            <LabelerModal
+              isOpen={showLabelerModal}
+              item={workbenchItem}
+              licenses={state.licenses}
+              money={state.money}
+              onClose={() => setShowLabelerModal(false)}
+              onApply={handleConfirmLabeler}
+            />
+
+            <GuardInspectionModal
+              modal={guardModal}
+              onClose={() => setGuardModal(null)}
+            />
+
+            <InteractiveToolBenchModal
+              isOpen={interactiveBenchTool !== null}
+              item={matItem}
+              shopMode={shopMode}
+              tools={state.tools}
+              parts={state.parts}
+              supplies={state.supplies}
+              initialTool={interactiveBenchTool ?? 'lupa'}
+              onClose={() => setInteractiveBenchTool(null)}
+              onCompleteLupa={executeInspectLupa}
+              onCompleteScan={executeScan}
+              onCompleteClean={executeClean}
+              onCompleteSolder={executeSolder}
+              onCompleteReplacePart={executeReplacePart}
+              onNotify={notify}
+            />
           </div>
           );
         })()}

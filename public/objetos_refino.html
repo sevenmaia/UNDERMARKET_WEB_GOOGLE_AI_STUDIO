@@ -290,6 +290,8 @@
     }
 
     /* SECTION TABS */
+    body.box-preview > header,
+    body.box-preview .container > .catalog-controls { display: none; }
     .section-switcher {
       display: flex;
       gap: 10px;
@@ -1346,6 +1348,8 @@
       <button class="sec-btn" id="tabBtnNpc" onclick="switchView('npc')">👥 Personagens & NPCs (Aprovação do Visual Triplo: Frente, Perfil & Retrato)</button>
       <button class="sec-btn" id="tabBtnRua" onclick="switchView('rua')">🏛️ Decorações da Rua (Estilo Monumento — 10 Props)</button>
       <button class="sec-btn" id="tabBtnFachadas" onclick="switchView('fachadas')">🏢 Fachadas da Rua (Placa Limpa — 12 Lojas)</button>
+      <button class="sec-btn" id="tabBtnD03" onclick="switchView('d03')">🏪 Fachadas D03</button>
+      <button class="sec-btn" id="tabBtnBox" onclick="switchView('box07')">🛠 Oficina · Box 07</button>
     </div>
 
     <!-- SEÇÃO 1: OS 8 OBJETOS-ÂNCORA COM SPRITES REAIS -->
@@ -1518,6 +1522,34 @@
     </div>
 
     <!-- SEÇÃO 5: FACHADAS DA RUA (PLACA LIMPA — 12 LOJAS) -->
+    <section id="sectionBox" hidden>
+      <h2>Box 07 · Oficina dos Carvalhos</h2>
+      <p>Teste o cenário sem alterar sua partida. <a href="./box07.html" target="_blank" style="color:#57C8C5">Abrir em outra janela ↗</a></p>
+      <iframe title="Demonstração da oficina" style="width:100%;height:calc(40vw + 154px);min-height:460px;border:0"></iframe>
+    </section>
+    <section id="sectionD03" style="display:none">
+      <h2>Distrito 03 · Lote 1</h2>
+      <p>Prévia em escala natural. As placas ficam vazias para receber os nomes no jogo.</p>
+      <div style="display:flex; flex-wrap:wrap; justify-content:center; align-items:flex-end; gap:16px; padding:24px 8px; background:#131826; color:#FEF3C7">
+        <figure style="margin:0;text-align:center">
+          <img src="./sprites/fachadas/sua_loja.png" width="252" alt="Box 07" style="max-width:100%;height:auto">
+          <figcaption>Box 07 · 252 px</figcaption>
+        </figure>
+        <figure style="margin:0;text-align:center">
+          <img src="./sprites/fachadas/servico_publico.png" width="234" alt="Serviço Público" style="max-width:100%;height:auto">
+          <figcaption>Serviço Público · 234 px</figcaption>
+        </figure>
+        <figure style="margin:0;text-align:center">
+          <img src="./sprites/fachadas/ferro_velho.png" width="240" alt="Ferro-Velho" style="max-width:100%;height:auto">
+          <figcaption>Ferro-Velho · 240 px</figcaption>
+        </figure>
+        <figure style="margin:0;text-align:center">
+          <img src="./sprites/fachadas/oficina.png" width="228" alt="Oficina" style="max-width:100%;height:auto">
+          <figcaption>Oficina · 228 px</figcaption>
+        </figure>
+      </div>
+    </section>
+
     <div id="sectionFachadas" style="display:none;">
       <div class="npc-section-header">
         <div class="npc-section-title">
@@ -3418,6 +3450,16 @@
     }
 
     function switchView(view) {
+      const box = document.getElementById('sectionBox');
+      box.hidden = view !== 'box07';
+      document.body.classList.toggle('box-preview', !box.hidden);
+      document.getElementById('tabBtnBox').classList.toggle('active', !box.hidden);
+      const frame = box.querySelector('iframe');
+      if (!box.hidden && !frame.hasAttribute('src')) frame.src = './box07.html';
+      if (!box.hidden) history.replaceState(null, '', '#box07');
+      else if (location.hash === '#box07') history.replaceState(null, '', location.pathname + location.search);
+      document.getElementById('sectionD03').style.display = view === 'd03' ? 'block' : 'none';
+      document.getElementById('tabBtnD03').classList.toggle('active', view === 'd03');
       document.getElementById('sectionAnchor').style.display = view === 'anchor' ? 'block' : 'none';
       document.getElementById('sectionCatalog').style.display = view === 'catalog' ? 'block' : 'none';
       const secNpc = document.getElementById('sectionNpc');
@@ -4639,6 +4681,9 @@
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
+    window.addEventListener('DOMContentLoaded', () => {
+      if (location.hash === '#box07') switchView('box07');
+    });
   </script>
 </body>
 </html>

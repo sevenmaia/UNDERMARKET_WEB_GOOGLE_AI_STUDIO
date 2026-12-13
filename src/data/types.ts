@@ -44,6 +44,13 @@ export interface InventoryItem {
   prefersOriginal?: boolean;
   acquisitionCost?: number;
   serviceCost?: number;
+  isStolen?: boolean;
+  stolenClue?: string;
+  stolenOriginDistrict?: string;
+  forgedLegalLabel?: boolean;
+  forgedLabelTitle?: string;
+  customBrandName?: string;
+  inHiddenStash?: boolean;
 }
 
 export interface ToolState {
@@ -156,6 +163,38 @@ export interface DailyTask {
   requirement?: string;
 }
 
+export interface GuardWantedAlert {
+  id: string;
+  dayIssued: number;
+  category: InventoryItem['category'];
+  originDistrict: string;
+  description: string;
+  rewardMoney: number;
+  rewardReputation: number;
+}
+
+export interface GuardInspectionFinding {
+  itemId: string;
+  itemName: string;
+  reason: 'stolen' | 'forged_label' | 'unlicensed';
+  reasonLabel: string;
+  fineAmount: number;
+  confiscated: boolean;
+}
+
+export interface GuardInspectionReport {
+  id: string;
+  inspectorName: string;
+  inspectorTitle: string;
+  heatAtInspection: number;
+  findings: GuardInspectionFinding[];
+  hiddenCountSpared: number;
+  totalFine: number;
+  reputationDelta: number;
+  cleanPass: boolean;
+  summary: string;
+}
+
 export interface GameState {
   playerName: string;
   playerAge?: number;
@@ -191,6 +230,11 @@ export interface GameState {
   reputationPointsToNext: number;
   properties: OwnedProperty[];
   npcRelationships: Record<string, NpcRelationship>;
+  hiddenStashUnlocked?: boolean;
+  guardHeat?: number;
+  wantedAlert?: GuardWantedAlert | null;
+  lastInspectionDay?: number;
+  dealsSinceInspection?: number;
 }
 
 export type NpcAffinityTier = 'stranger' | 'acquaintance' | 'friendly' | 'trusted' | 'partner';

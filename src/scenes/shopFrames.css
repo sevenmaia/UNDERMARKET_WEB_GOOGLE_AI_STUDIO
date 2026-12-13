@@ -1,0 +1,13 @@
+button.box-frame {position:absolute; display:grid; place-items:center; border:0; padding:0; background:transparent; color:#d7a464; cursor:zoom-in; border-radius:1px; font:bold clamp(10px,1.1vw,18px) monospace}
+button.box-frame:hover,button.box-frame:focus-visible {outline:2px solid #ffbe54; outline-offset:1px}
+.box-frame img {position:absolute; inset:9%; width:82%; height:82%; object-fit:contain; background:#231e23}
+.is-blackout .box-frame img {filter:brightness(.4)}
+dialog.box-zoom {padding:0; color:#f4dbb4; background:#17131e; border:2px solid #986443; border-radius:6px; max-width:min(94vw,850px); max-height:94vh; font:15px system-ui}
+.box-zoom::backdrop {background:#09070ed9}
+.box-zoom>div {padding:16px}
+.box-zoom-head {display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px}
+.box-zoom img {display:block; width:min(74vw,780px); height:auto; max-height:58vh; object-fit:contain; margin:auto}
+.box-zoom button {padding:7px 12px; cursor:pointer; color:#ffe1ae; border:1px solid #966034; background:#30242b; border-radius:4px; margin:3px}
+.box-zoom button:hover {border-color:#ffbe54}
+.box-empty {padding:40px 10px; text-align:center; border:1px dashed #976b44; color:#cbac88}
+.box-zoom p {max-width:55ch; font-size:13px}

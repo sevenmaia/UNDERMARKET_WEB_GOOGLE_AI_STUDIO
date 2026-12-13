@@ -11,6 +11,7 @@ import type {
   NpcRelationship,
   OwnedProperty,
 } from './types';
+import { maybeInjectStolenItems } from '../engine/inspectionEngine';
 
 export * from '../engine/tradeEngine';
 
@@ -159,6 +160,10 @@ export function computeItemValue(item: InventoryItem, bulletin?: BulletinItem): 
   if (item.labeled) {
     value *= 1.15;
     reasons.push('Etiqueta de preço/origem (+15%)');
+  }
+  if (item.customBrandName) {
+    value *= 1.1;
+    reasons.push('Renomeação comercial (+10%)');
   }
   if (item.wrapped) {
     value *= 1.18;
@@ -653,6 +658,11 @@ export function createDefaultState(): GameState {
     properties: INITIAL_PROPERTIES.map(p => ({ ...p })),
     npcRelationships: { ...INITIAL_NPC_RELATIONSHIPS },
     activeLoans: [],
+    hiddenStashUnlocked: false,
+    guardHeat: 0,
+    wantedAlert: null,
+    lastInspectionDay: 0,
+    dealsSinceInspection: 0,
   };
 }
 
@@ -1317,7 +1327,7 @@ export function generateClientEncounter(state: GameState): ClientEncounter {
   }
 
   const bulletin = getActiveBulletin(state);
-  const vitrineItems = state.inventory.filter((i) => i.inVitrine);
+  const vitrineItems = state.inventory.filter((i) => i.inVitrine && !i.inHiddenStash);
 
   // If the player has placed real items in the vitrine, customers often come to buy 1 or more items
   if (vitrineItems.length > 0 && Math.random() < 0.62) {
@@ -1332,9 +1342,15 @@ export function generateClientEncounter(state: GameState): ClientEncounter {
     const entries: ClientDealEntry[] = pickedList.map((picked) => {
       const appraisal = computeItemValue(picked, bulletin);
       let multiplier = 1.0;
-      if (npc.prefersOriginal && picked.repaired) {
+      if (picked.isStolen && !picked.forgedLegalLabel) {
+        multiplier = 0.72;
+        note = 'Cliente desconfiou da origem suspeita (-28%).';
+      } else if (npc.prefersOriginal && picked.repaired) {
         multiplier = 0.86;
         note = 'Arquivista prefere peças originais sem reparo (-14%).';
+      } else if (picked.forgedLegalLabel && picked.labeled) {
+        multiplier = 1.05;
+        note = 'Etiqueta de procedência convenceu o comprador (+5%).';
       } else if (picked.wrapped && picked.labeled) {
         multiplier = 1.1;
         note = 'Cliente valorizou a etiqueta e embalagem (+10%).';
@@ -1451,7 +1467,7 @@ export function generateClientEncounter(state: GameState): ClientEncounter {
     greeting = `Bom te ver de novo! Trouxe mais material do subsolo pro seu box. Peço Cr$ ${totalAsk} no lote todo.`;
   }
 
-  return {
+  const encounter: ClientEncounter = {
     id: `cli-${now}`,
     relId: npc.relId,
     name: npc.name,
@@ -1472,6 +1488,8 @@ export function generateClientEncounter(state: GameState): ClientEncounter {
     dialogue: greeting,
     reasonNote: 'Use a Lupa para avaliar estado e preço de mercado atual antes de propor um valor.',
   };
+
+  return maybeInjectStolenItems(encounter, state);
 }
 
 function taskStatus(progress: number, target: number): DailyTask['status'] {

@@ -42,7 +42,7 @@ UNDERMARKET_WEB_GOOGLE_AI_STUDIO/
 ├── public/
 │   ├── objetos_refino.html          # Painel de revisão de sprites (/objetos_refino.html)
 │   ├── assets/aistudio/             # Áudio do trem e mapa subterrâneo
-│   └── sprites/                     # objetos/ (217), d04/ (18), rua/ (10), mercados/ (10), referencias/ (3)
+│   └── sprites/                     # objetos/ (107 PNGs), fachadas/ (4 PNGs), d04/ (18), rua/ (10), mercados/ (10), referencias/ (3)
 ├── docs/
 │   ├── GUIA_MESTRE_DO_GAME_E_DIRECAO_VISUAL.md   # Guia mestre de gameplay, lore, paleta e estilo visual
 │   ├── DIARIO_DE_MUDANCAS.md        # Registro obrigatório com data e hora de cada alteração

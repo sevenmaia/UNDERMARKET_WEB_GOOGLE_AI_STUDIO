@@ -1,1 +1,1 @@
-Pasta reservada para futuras fachadas PNG transparentes do Distrito 03 (seguindo o padrão híbrido com placa vazia documentado em `docs/AGENT_GUIDE/PIPELINE_DE_ASSETS.md`).
+Distrito 03 — Lote 1 em aprovação na aba 🏪 Fachadas D03 de /objetos_refino.html. As placas ficam vazias para receber os nomes em código.

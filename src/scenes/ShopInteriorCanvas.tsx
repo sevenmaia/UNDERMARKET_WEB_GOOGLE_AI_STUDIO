@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ShopFrames } from './ShopFrames';
 import type {
   BenchObjectId,
   ClientEncounter,
@@ -183,6 +184,8 @@ interface BenchEntity {
 }
 
 interface ShopInteriorCanvasProps {
+  power?: 'normal' | 'falha' | 'apagao';
+  certificates?: number;
   shopName: string;
   shopOpen: boolean;
   radioOn: boolean;
@@ -230,6 +233,8 @@ interface ShopInteriorCanvasProps {
 }
 
 export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
+  power = 'normal',
+  certificates = 0,
   shopName,
   shopOpen,
   radioOn,
@@ -324,6 +329,12 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       const safeScale = Math.max(0.6, baseScale);
       const logicalW = Math.max(480, Math.round(rect.width / safeScale));
       const logicalH = Math.max(270, Math.round(rect.height / safeScale));
+      const canvas = canvasRef.current;
+      if (canvas) {
+        const density = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(rect.width * density);
+        canvas.height = Math.round(rect.height * density);
+      }
       sizeRef.current = { w: logicalW, h: logicalH };
       setViewportSize((prev) =>
         prev.w === logicalW && prev.h === logicalH ? prev : { w: logicalW, h: logicalH },
@@ -625,8 +636,9 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       clipboardX,
       clipboardY,
     } = layout;
-    canvas.width = W;
-    canvas.height = H;
+    canvas.width = Math.max(canvas.width, W);
+    canvas.height = Math.max(canvas.height, H);
+    ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
 
     // Priority-ordered hitbox registry (foreground interactive props -> tools -> stations)
     entitiesRef.current = [
@@ -2317,6 +2329,11 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       }
 
       // 15. Hover Highlight only on pixel canvas (text tooltip rendered crisp in HiDPI DOM overlay)
+      if (power === 'apagao') {
+        p(0, 0, W, H, 'rgba(5, 7, 15, 0.58)');
+      } else if (power === 'falha' && Math.sin(t * 5.7) > 0.86) {
+        p(0, 0, W, H, 'rgba(5, 7, 15, 0.28)');
+      }
       const activeHover = hoveredRef.current;
       if (activeHover) {
         const hz = entitiesRef.current.find((h) => h.id === activeHover);
@@ -2334,6 +2351,8 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
     return () => cancelAnimationFrame(rafId);
   }, [
     layout,
+    power,
+    certificates,
     shopName,
     shopOpen,
     radioOn,
@@ -2389,6 +2408,8 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
           cursor: hovered ? 'pointer' : 'default',
         }}
       />
+
+      <ShopFrames layout={layout} certificates={certificates} off={power === 'apagao'} />
 
       {/* Crisp HiDPI Native-Resolution Text Overlay (never blurred by pixel-art upscaling) */}
       <div

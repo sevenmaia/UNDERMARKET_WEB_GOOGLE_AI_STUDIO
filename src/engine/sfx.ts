@@ -227,3 +227,80 @@ export function playMenuBack(): void {
   playTone(440, 0.05, 'triangle', 0.024, 0);
   playTone(330, 0.08, 'triangle', 0.024, 0.04);
 }
+
+let lastSprayAt = 0;
+let lastClothAt = 0;
+let lastSolderAt = 0;
+let lastScrewAt = 0;
+
+function playNoiseBurst(
+  duration: number,
+  filterFreq: number,
+  filterType: BiquadFilterType,
+  gainVal: number,
+): void {
+  try {
+    if (muted || masterVolume <= 0) return;
+    const ctx = getCtx();
+    if (!ctx) return;
+    const frameCount = Math.max(1, Math.floor(ctx.sampleRate * duration));
+    const buffer = ctx.createBuffer(1, frameCount, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < frameCount; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(filterFreq, ctx.currentTime);
+
+    const gain = ctx.createGain();
+    const effectiveGain = Math.max(0.001, gainVal * masterVolume);
+    gain.gain.setValueAtTime(effectiveGain, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0005, ctx.currentTime + duration);
+
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    source.start();
+    source.stop(ctx.currentTime + duration);
+  } catch {
+    // Ignore audio errors
+  }
+}
+
+export function playSprayMist(): void {
+  const now = performance.now();
+  if (now - lastSprayAt < 180) return;
+  lastSprayAt = now;
+  playNoiseBurst(0.14, 2600, 'bandpass', 0.045);
+}
+
+export function playClothRub(): void {
+  const now = performance.now();
+  if (now - lastClothAt < 140) return;
+  lastClothAt = now;
+  playNoiseBurst(0.07, 900, 'lowpass', 0.022);
+}
+
+export function playSolderSizzle(): void {
+  const now = performance.now();
+  if (now - lastSolderAt < 110) return;
+  lastSolderAt = now;
+  playNoiseBurst(0.09, 3800, 'highpass', 0.024);
+}
+
+export function playScrewTurn(): void {
+  const now = performance.now();
+  if (now - lastScrewAt < 120) return;
+  lastScrewAt = now;
+  playTone(520, 0.03, 'triangle', 0.022, 0);
+  playTone(690, 0.035, 'square', 0.018, 0.035);
+}
+
+export function playFocusPing(): void {
+  playTone(740, 0.06, 'sine', 0.03, 0);
+  playTone(1046, 0.1, 'triangle', 0.028, 0.05);
+}

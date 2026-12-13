@@ -4,12 +4,12 @@
 
 ## 1. Organização de `public/`
 
-* `public/sprites/objetos/` — **217 PNGs** de objetos e ferramentas (4 estágios `nv0` a `nv3` ou variantes únicas), mapeados por `src/data/itemSprites.ts`.
+* `public/sprites/objetos/` — **107 PNGs** de objetos e ferramentas (4 estágios `nv0` a `nv3` ou variantes únicas), mapeados por `src/data/itemSprites.ts`.
 * `public/sprites/rua/` — **10 PNGs** de props de rua no estilo do `monumento_trabalhadores.png`:
   `fonte_praca`, `poste_praca`, `banco_praca`, `canteiro_folhas`, `vaso_calcada`, `floreira_suspensa`, `trepadeira_parede`, `mesa_cadeiras_cafe`, `caixote_madeira`, `tambor_industrial`.
 * `public/sprites/d04/` — **18 arquivos** do Distrito 04 (`bg_d04_parallax.jpg`, `bg_d04_parallax_v2.jpg` e 16 fachadas PNG transparentes).
 * `public/sprites/mercados/` — **10 JPGs** (fundos de banca + retratos de mercadores para `MarketStallScene.tsx`).
-* `public/sprites/fachadas/` — Pasta reservada para futuras fachadas PNG do Distrito 03 (padrão placa vazia).
+* `public/sprites/fachadas/` — 4 PNGs do Distrito 03 com placas vazias, em aprovação na aba 🏪 Fachadas D03.
 * `public/assets/aistudio/` — Som do trem (`freesound_community-train-horn-fades-25194_f84a890e.mp3`) e mapa cavernoso (`Mapa_subterr_neo_de_Nova_Liberdade_6f9a3585.png`).
 * `public/objetos_refino.html` — Painel visual de revisão/aprovação (`/objetos_refino.html`).
 

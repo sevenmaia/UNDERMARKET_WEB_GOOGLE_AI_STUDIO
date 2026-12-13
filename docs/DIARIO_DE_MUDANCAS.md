@@ -1,10 +1,170 @@
 # Diário de Mudanças & Rastreio de Bugs — UNDERMARKET
 
+## [2026-12-12 21:12] — Retorno ao Canvas original refinado
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Reaproximar a oficina do visual original criado em código pelo Antigravity.
+- **O que foi mudado:** O Canvas procedural voltou a ser a camada visual principal. Foram preservados os quadros interativos, certificados, silhuetas da porta, estados de energia e renderização em alta densidade. A composição compacta, os blocos de cor e a escala original foram restaurados.
+- **Arquivos afetados:** src/scenes/ShopInteriorCanvas.tsx, docs/referencias/box07_codigo_original_refinado.png e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** TypeScript sem erros. Build aprovado com aviso de chunk acima de 500 kB. Captura conferida em http://localhost:3000/box07.html.
+- **Commit / Deploy:** GitHub `main` (commit conjunto) · Vercel Produção: https://undermarket-web.vercel.app (deploy `dpl_5N2fNUiH3xFD3iTZrNxLz4pqZnrp`).
+
+## [2026-12-12 21:03] — Mesa Tátil Interativa com Cursor-Ferramenta Real (Lupa, Scanner, Borrifador+Pano, Solda e Chave de Fenda)
+- **Responsável:** Agente Mestre / Orquestrador
+- **Pedido:** Transformar o mouse nas próprias ferramentas físicas da loja ao pegar Lupa, Limpeza (Borrifador + Pano), Soldador e Chave de Fenda para interagir diretamente sobre os objetos.
+- **O que foi mudado:**
+  - Adicionados 5 efeitos sonoros Web Audio táteis com throttle em `src/engine/sfx.ts` (`playSprayMist`, `playClothRub`, `playSolderSizzle`, `playScrewTurn`, `playFocusPing`).
+  - Criado o motor determinístico `src/engine/workbenchMinigame.ts` com mapeamento dos sprites físicos (`lupa_fer001.png`, `scanner_fer002.png`, `solucao_limpeza_fer016.png`, `pano_limpeza_fer015.png`, `ferro_solda_fer011.png`, `chave_fenda_fer003.png`) e geradores de pontos da Lupa, trincas de solda, 4 parafusos e manchas orgânicas de sujeira/ferrugem.
+  - Criado `src/components/InteractiveToolBenchModal.tsx`: bancada interativa em Canvas 2D a 60fps onde `cursor: none` substitui o ponteiro pela ferramenta física na mão — Lupa com lente real 2.2x, Scanner Raio-X com varredura de PCB, Borrifador que umidifica a sujeira + Pano que esfrega em `destination-out` com brilhos, Ferro de Solda com ponta incandescente/fumaça/faíscas fundindo pontos, e Chave de Fenda que gira/solta 4 parafusos, abre a carcaça e permite trocar o componente queimado. Inclui troca rápida `[1]`–`[6]` e botão `Concluir Rápido`.
+  - Plugado no `src/App.tsx`: clicar nas ferramentas do balcão/bancada, na barra inferior, em `ExpandedMatModal` ou no botão **Mesa Tátil** abre a bancada mantendo todas as regras econômicas e de estoque existentes intactas e sem tocar em nenhum arquivo visual do Codex.
+- **Arquivos afetados:** `src/engine/sfx.ts`, `src/engine/workbenchMinigame.ts`, `src/components/InteractiveToolBenchModal.tsx`, `src/App.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `cmd /c "npx tsc --noEmit && npm run build"` aprovado com `0` erros (`1616` módulos transformados, `dist/` gerado em `13.65s`); HTTP `200` verificado em `https://undermarket-web.vercel.app/` (`/` `/objetos_refino.html` `/box07.html`) e `http://localhost:3000/`.
+- **Commit / Deploy:** GitHub `main` (commit conjunto) · Vercel Produção: https://undermarket-web.vercel.app (deploy `dpl_5N2fNUiH3xFD3iTZrNxLz4pqZnrp`).
+
+## [2026-12-12 21:03] — Refinamento procedural do Box 07
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Manter o estilo pixel art subterrâneo em código e refiná-lo como a linguagem do jogo.
+- **O que foi mudado:** Acrescentados detalhes procedurais de uso na mesa, juntas, parafusos, riscos e sombras de contato. Monitor, rádio, caneca, ferramentas e prancheta continuam sendo desenhados por código com animações preservadas.
+- **Arquivos afetados:** src/scenes/shopDesk.ts, src/scenes/ShopInteriorCanvas.tsx, docs/referencias/box07_refino_codigo.png e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** TypeScript sem erros, build aprovado com aviso de chunk acima de 500 kB e captura visual conferida em http://localhost:3000/box07.html.
+- **Commit / Deploy:** Não realizados.
+
+## [2026-12-12 20:57] — Bancada sem iluminação fixa
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Manter o novo estilo subterrâneo e deixar as luzes controladas pelo código.
+- **O que foi mudado:** Substituída a bancada por uma versão com a luminária fisicamente presente, porém apagada. O brilho e a iluminação continuam sob controle do Canvas.
+- **Arquivos afetados:** public/sprites/box07/bancada.png e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** Conferência visual do PNG transparente em fundo escuro. Nenhum código de runtime alterado.
+- **Commit / Deploy:** Não realizados.
+
+## [2026-12-12 20:52] — Pixel art subterrânea madura do Box 07
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Refazer a direção pixel art quadrada com atmosfera adulta e claramente subterrânea.
+- **O que foi mudado:** Criada uma nova referência com teto baixo, lajes, dutos, ferrugem, fuligem, sombras profundas e âmbar restrito às luminárias. A composição funcional foi preservada.
+- **Arquivos afetados:** docs/referencias/box07_pixel_subterraneo_maduro.png e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** Comparação visual com a captura atual, conferindo porta, silhuetas, retrato, certificados, estoque, bancada, mesa, objetos e tapete.
+- **Commit / Deploy:** Não realizados.
+
+## [2026-12-12 20:48] — Pixel art quadrada para o cenário do Box 07
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Aplicar ao cenário a mesma linguagem pixel art quadrada usada nos personagens.
+- **O que foi mudado:** Criada uma referência visual integral do Box 07 com blocos de cor maiores, silhuetas modulares, contornos fortes e paleta reduzida. Nenhum runtime foi substituído nesta etapa.
+- **Arquivos afetados:** docs/referencias/box07_pixel_quadrado.png e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** Comparação visual com a captura atual, conferindo porta, retrato, certificados, estoque, bancada, mesa, objetos e tapete de reparo.
+- **Commit / Deploy:** Não realizados.
+
+## [2026-12-12 20:44] — Comparação de direção visual do Box 07
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Criar duas imagens da loja para comparar uma direção 100% pixel art com uma direção de xilogravura japonesa.
+- **O que foi mudado:** Geradas e arquivadas duas referências independentes da mesma composição. A pixel art foi tratada como possível linguagem funcional de jogo. A xilogravura foi tratada apenas como estudo de direção artística.
+- **Arquivos afetados:** docs/referencias/box07_direcao_pixel_art.png, docs/referencias/box07_direcao_xilogravura.png e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** Comparação visual da composição, paleta, leitura das áreas de interação e coerência subterrânea. Nenhum código de runtime foi alterado.
+- **Commit / Deploy:** Não realizados.
+
 > **REGRA OBRIGATÓRIA PARA TODOS OS AGENTES E PROGRAMADORES:**  
 > Toda alteração no projeto (código, assets, organização de pastas, correção de bug ou deploy) **DEVE** ser registrada no topo deste arquivo com **data, hora, pedido original, resumo da mudança, arquivos afetados e verificação**.  
 > Este diário funciona como linha do tempo para diagnosticar rapidamente onde qualquer bug pode ter surgido.
 
 ---
+
+## [2026-12-12 20:43] — Mesa e eletrônicos da oficina
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Modernizar o computador de acordo com a cronologia, melhorar a mesa, o rádio, a caneca e os demais objetos mantendo as animações.
+- **O que foi mudado:** Monitor plano, teclado, gráficos animados, rádio digital com medidor de áudio, café com vapor, bandeja, ferramentas e prancheta. Acabamento do tampo e tapete atualizado. O monitor acompanha o apagão e o rádio mantém o estado do jogador.
+- **Arquivos afetados:** src/scenes/{ShopInteriorCanvas.tsx,shopDesk.ts}, public/sprites/box07/mesa/{monitor,radio,caneca,bandeja,lupa,scanner,limpador,solda,kitReparo,etiquetadora,embaladora,prancheta}.png, docs/referencias/box07_{mesa,cenario,apagao,certificados}.png e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** Prova dos recortes em fundo escuro, Chrome no servidor de desenvolvimento em tela larga e 16:9, biblioteca em 2× com cliques no computador, rádio, café, sete ferramentas, tarefas e vitrine. TypeScript sem erros e build aprovado com aviso de chunk acima de 500 kB.
+- **Commit / Deploy:** Não realizados.
+
+## [2026-12-12 20:42] — Sistema de Contrabando, Itens Roubados, Etiquetador, Fundo Falso & Vistorias da Guarda
+- **Responsável:** Agente Mestre / Orquestrador
+- **Pedido:** Implementar a próxima grande mecânica funcional de gameplay escolhida pelo momento do projeto ("pode fazer a que voce acha que faz sentido pro momento").
+- **O que foi mudado:**
+  - Estendidos `InventoryItem` e `GameState` em `src/data/types.ts` (compatível com saves existentes em `localStorage`) e criados tipos `GuardWantedAlert`, `GuardInspectionFinding` e `GuardInspectionReport`.
+  - Criado o motor puro `src/engine/inspectionEngine.ts` com regras de legalidade por alvará (`REGULAR`, `SEM ALVARÁ`, `ROUBADO`, `LEGALIZADO VIA ETIQUETA`), injeção de itens roubados com pressa e desconto suspeito (`maybeInjectStolenItems`), desmanche em peças limpas (`computeDismantleYield`), ações do Etiquetador (`applyLabelerAction`: padrão, renomeação comercial `+10%`, selo falso `+12` atenção da Guarda), geração de alertas policiais, gatilho de eventos da Guarda (`shouldTriggerGuardEvent`), avaliação de vistoria com luz UV (`evaluateGuardInspection`) e recompensa por delação (`computeSuspectReportReward`).
+  - Integrado ao `src/data/gameData.ts`: bônus comercial por renomeação, proteção do Fundo Falso fora da vitrine/visão de compradores e geração de ofertas suspeitas no balcão.
+  - Criados os modais industriais diegéticos `src/components/LabelerModal.tsx` (Etiquetador Mecânico com 3 modos) e `src/components/GuardInspectionModal.tsx` (Informe de Carga Procurada e Auto de Vistoria UV do Sgt. Braga).
+  - Plugado no `src/App.tsx`: indicador de Atenção da Guarda e Alerta Procurado no inspetor do Box 07, aviso vermelho da Lupa e botão **"Delatar Suspeito à Guarda"** no balcão, botões de **Etiquetador**, **Desmanchar** e **Fundo Falso** (`Cr$ 180`, até 3 slots) na bancada e armário, além de resfriamento de atenção ao encerrar o expediente. Nenhum arquivo visual do Codex foi tocado.
+- **Arquivos afetados:** `src/data/types.ts`, `src/engine/inspectionEngine.ts`, `src/data/gameData.ts`, `src/components/LabelerModal.tsx`, `src/components/GuardInspectionModal.tsx`, `src/App.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `cmd /c "npx tsc --noEmit && npm run build"` aprovado com `0` erros (`1615` módulos transformados, `dist/` gerado em `12.02s`); servidor local `http://localhost:3000/` validado com HTTP `200`.
+- **Commit / Deploy:** Pendente de commit/deploy conjunto quando encerrar a rodada visual do Codex.
+
+## [2026-12-12 20:33] — Visor da galeria e quadros interativos
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Mostrar silhuetas pela porta e ampliar o retrato e os certificados, permitindo adicionar imagens.
+- **O que foi mudado:** Visor amplo com reflexos, iluminação e pedestres em dois planos. Ampliação por clique, dois espaços para imagens PNG, JPEG ou WebP armazenadas em IndexedDB no navegador, com troca e remoção.
+- **Arquivos afetados:** src/scenes/{ShopInteriorCanvas.tsx,streetWindow.ts,shopLights.ts,ShopFrames.tsx,shopFrames.css}, docs/referencias/box07_cenario.png e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** Chrome no servidor de desenvolvimento, ampliação e Esc, duas imagens de teste, recarga, remoção individual e leitura pela biblioteca. TypeScript sem erros e build aprovado com aviso de chunk acima de 500 kB.
+- **Commit / Deploy:** Não realizados.
+
+## [2026-12-12 20:27] — Retrato, certificados e iluminação do Box 07
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Incluir a foto de família, reservar espaço para certificados e controlar a iluminação por código para falhas e apagões.
+- **O que foi mudado:** Retrato em sépia, dois suportes vazios no jogo e documentos de demonstração na biblioteca. Parede, porta e bancada sem luz pintada. Iluminação no Canvas vinculada à classe de apagão do D03. Simulação de falha e apagão na prévia.
+- **Arquivos afetados:** public/sprites/box07/{parede.webp,porta.png,bancada.png,familia.png}, src/scenes/{ShopInteriorCanvas.tsx,shopLights.ts}, src/box07Preview.tsx, box07.html, docs/referencias/{box07_cenario.png,box07_apagao.png,box07_certificados.png} e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** Servidor de desenvolvimento, Chrome na biblioteca e em /box07.html com três estados elétricos, quadros vazios e preenchidos, formatos largo e 16:9 e cliques em 2×. TypeScript sem erros, build aprovado com aviso de chunk acima de 500 kB. Apagão testado na demonstração.
+- **Commit / Deploy:** Não realizados.
+
+## [2026-12-12 20:21] — Armário inteiro no Box 07
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Corrigir o corte da prateleira de estoque.
+- **O que foi mudado:** Desenho integral do PNG, gaveteiros laterais, placa acima da moldura e itens alinhados às tábuas.
+- **Arquivos afetados:** src/scenes/ShopInteriorCanvas.tsx, docs/referencias/box07_cenario.png e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** Chrome no servidor de desenvolvimento, 1904 e 760 px, vitrine cheia e movimentação de estoque. Cliques em 2×. TypeScript sem erros e build aprovado com aviso de chunk acima de 500 kB.
+- **Commit / Deploy:** Não realizados.
+
+## [2026-12-12 20:16] — Nitidez da oficina do Box 07
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Recuperar detalhes perdidos ao aplicar a arte na oficina.
+- **O que foi mudado:** Canvas dimensionado pela área exibida e densidade de tela até 2×. Coordenadas lógicas preservadas e filtragem de alta qualidade nos sprites. Captura atualizada.
+- **Arquivos afetados:** src/scenes/ShopInteriorCanvas.tsx, docs/referencias/box07_cenario.png e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** Chrome no servidor de desenvolvimento, larguras 760, 1310 e 1906 em 1× e 2×. Cliques em porta, rádio, PC, café, estoque, lupa, solda e vitrine em 2×. TypeScript sem erros. Build passou com aviso de chunk acima de 500 kB.
+- **Commit / Deploy:** Não realizados.
+
+## [2026-12-12 19:48] — Oficina interativa na biblioteca
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Montar o cenário híbrido do Box 07 na biblioteca a partir do conceito aprovado.
+- **O que foi mudado:** Camadas de parede, porta, armário, bancada e tampo no Canvas compartilhado com o jogo. Iluminação de vitrine e CRT, osciloscópio animado e desenho anterior como reserva. Aba com simulação local de estoque e ferramentas sem acessar a partida.
+- **Arquivos afetados:** public/sprites/box07/{parede.webp,tampo.webp,porta.png,armario.png,bancada.png}, src/scenes/ShopInteriorCanvas.tsx, src/box07Preview.tsx, box07.html, public/objetos_refino.html, vite.config.ts, docs/referencias/box07_cenario.png e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** TypeScript sem erros, build aprovado com aviso de chunk acima de 500 kB. Servidor de desenvolvimento e prévia de produção conferidos no Chrome em /objetos_refino.html#box07 e /box07.html. Prova visual da composição, cliques na porta, rádio, PC, café, armário, lupa, solda e vitrine. Sem simulação de negociação com cliente.
+- **Commit / Deploy:** Não realizados.
+
+## [2026-12-12 18:41] — Conceito do interior do Box 07
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Imaginar a oficina a partir da captura do jogo.
+- **O que foi mudado:** Adicionada referência visual do balcão, vitrine e bancada interna. Interface ilustrativa, sem integração.
+- **Arquivos afetados:** docs/referencias/box07_interior_conceito.png e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** Comparação visual com a captura original.
+- **Commit / Deploy:** Não realizados.
+
+## [2026-12-12 18:35] — Oficina fechada do D03
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Refazer a oficina sem ferramentas expostas à rua subterrânea.
+- **O que foi mudado:** Fachada de 228 × 174 px com porta de enrolar fechada, acesso lateral, visor iluminado, ventilação, laje, cobre e placa vazia.
+- **Arquivos afetados:** public/sprites/fachadas/oficina.png, docs/referencias/d03_lote1_prova.png e docs/DIARIO_DE_MUDANCAS.md.
+- **Verificação:** Prova em fundo escuro e aba Fachadas D03 conferidas no Chrome em localhost:3000/objetos_refino.html. TypeScript sem erros e build aprovado com aviso de chunk acima de 500 kB.
+- **Commit / Deploy:** Não realizados.
+
+## [2026-12-12 18:11] — Limpeza dos objetos e fachadas do D03, lote 1
+
+- **Responsável:** Codex (Direção Visual & Assets)
+- **Pedido:** Retirar JPGs sem uso, corrigir contagens e preparar quatro fachadas para aprovação antes da integração.
+- **O que foi mudado:** Conferidos os nomes e caminhos no código. Removidos 106 JPGs com PNG homônimo e movidas quatro folhas para referências (41,2 MiB retirados de public). Recorte por BFS, limpeza dos vãos de telhado, descontaminação de borda e prova em #131826. Nova aba 🏪 Fachadas D03 com placas vazias. Motor preservado.
+- **Arquivos afetados:** README.md, docs/AGENT_GUIDE/PIPELINE_DE_ASSETS.md, docs/DIARIO_DE_MUDANCAS.md, public/objetos_refino.html, public/sprites/objetos/*.jpg, docs/referencias/{caneca,pc,radio,wrench}_stages.jpg, docs/referencias/d03_lote1_prova.png e public/sprites/fachadas/{README.md,sua_loja.png,servico_publico.png,ferro_velho.png,oficina.png}.
+- **Verificação:** npx tsc --noEmit sem erros. npm run build passou com aviso de chunk acima de 500 kB. dist/sprites/objetos contém apenas 107 PNGs. npm run dev e teste no Chrome em http://localhost:3000/objetos_refino.html com troca de abas e conferência visual das quatro fachadas.
+- **Commit / Deploy:** Não realizados.
 
 ## Modelo de Nova Entrada (Copiar e Preencher no Topo)
 
