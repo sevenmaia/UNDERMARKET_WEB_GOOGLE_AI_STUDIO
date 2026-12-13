@@ -13,6 +13,11 @@ import {
   Lock,
 } from 'lucide-react';
 import { playDoorEnter, playErrorBuzz, playStepClick } from '../engine/sfx';
+import {
+  deriveProfileFromPlayerAppearance,
+  drawUnifiedCharacter,
+  type UnifiedCharacterProfile,
+} from '../engine/unifiedCharacter';
 import { PixelDialoguePortrait, PixelPlayerPortrait } from '../components/PixelSprites';
 import { PlayerHomeScene } from './PlayerHomeScene';
 
@@ -692,97 +697,49 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
         breath: number;
       }
     ) => {
-      const fc = opts.facing;
-      const hipY = footY - 82;
-      const shY = hipY - 58 + opts.breath;
-      const headY = shY - 22;
+      const basePlayer = opts.hat === 'player' ? deriveProfileFromPlayerAppearance() : null;
+      const profile: UnifiedCharacterProfile = basePlayer
+        ? { ...basePlayer, id: 'elevator_player' }
+        : {
+            id: `elevator_${opts.coat}_${opts.hat}`,
+            skinColor: opts.skin,
+            coatColor: opts.coat,
+            shirtColor: opts.shirt,
+            pantsColor: opts.pants,
+            hairColor: opts.hair,
+            hairStyle: opts.hat === 'bun' ? 'bun' : 'short',
+            hatStyle:
+              opts.hat === 'operator_cap'
+                ? 'operator'
+                : opts.hat === 'guard_cap'
+                  ? 'guard'
+                  : opts.hat === 'beanie'
+                    ? 'beanie'
+                    : opts.hat === 'hardhat'
+                      ? 'cap'
+                      : 'none',
+            hatColor:
+              opts.hat === 'hardhat'
+                ? '#D97706'
+                : opts.hat === 'beanie'
+                  ? '#3B4D6B'
+                  : opts.hat === 'guard_cap'
+                    ? '#1E293B'
+                    : opts.coat,
+            accentColor: opts.hat === 'hardhat' ? '#FEF3C7' : '#E29A3C',
+            hasSatchel: opts.pose === 'bag',
+          };
 
-      // Ground contact shadow
-      pEllipse(ctx, cx, footY + 2, 26, 5, 'rgba(8, 6, 12, 0.55)');
-
-      // Slender trousers & boots
-      pTrap(ctx, cx - 10, 16, hipY, cx - 12, 14, footY - 12, OUT);
-      pTrap(ctx, cx - 10, 12, hipY + 2, cx - 12, 10, footY - 12, opts.pants);
-      pTrap(ctx, cx + 10, 16, hipY, cx + 12, 14, footY - 12, OUT);
-      pTrap(ctx, cx + 10, 12, hipY + 2, cx + 12, 10, footY - 12, opts.pants);
-      pBox(ctx, cx - 22, footY - 14, 18, 14, '#18141b', OUT, '#3a3245');
-      pBox(ctx, cx + 4, footY - 14, 18, 14, '#18141b', OUT, '#3a3245');
-
-      // Layered open coat / jacket over inner shirt
-      pTrap(ctx, cx, 46, shY - 2, cx, 50, hipY + 14, OUT);
-      pTrap(ctx, cx, 42, shY, cx, 46, hipY + 12, opts.coat);
-      // Inner shirt visible through open coat lapels
-      pTrap(ctx, cx + 2 * fc, 14, shY + 2, cx + 2 * fc, 12, hipY + 2, opts.shirt);
-      // Warm overhead rim light on shoulders
-      pRect(ctx, cx - 18, shY, 36, 2, 'rgba(254, 243, 199, 0.42)');
-      // Brass buttons or collar accent
-      if (opts.hat === 'operator_cap') {
-        for (let by = shY + 12; by < hipY - 4; by += 12) {
-          pRect(ctx, cx - 6, by, 4, 4, '#E29A3C');
-          pRect(ctx, cx + 4, by, 4, 4, '#E29A3C');
-        }
-      } else if (opts.hat === 'player') {
-        // Davi's iconic diagonal satchel strap
-        pStepLine(ctx, cx - 16, shY + 4, cx + 14, hipY + 6, 4, '#4a2b16');
-        pBox(ctx, cx + 10, hipY - 4, 18, 22, '#6e4527', OUT, '#8f5d38');
-      } else if (opts.pose === 'bag') {
-        pBox(ctx, cx + 14 * fc - 8, hipY - 2, 16, 24, '#593c28', OUT, '#7c553a');
-      }
-
-      // Arms based on posture
-      if (opts.pose === 'lever') {
-        // Reaching toward the mechanical control lever
-        pStepLine(ctx, cx + 16, shY + 12, cx + 42, shY + 28, 10, OUT);
-        pStepLine(ctx, cx + 16, shY + 12, cx + 42, shY + 28, 6, opts.coat);
-        pEllipse(ctx, cx + 46, shY + 30, 5, 5, opts.skin);
-        pRect(ctx, cx - 26, shY + 8, 8, 42, opts.coat);
-      } else if (opts.pose === 'rail') {
-        // One hand resting on brass handrail, other in pocket
-        pStepLine(ctx, cx - 18, shY + 10, cx - 34, shY + 34, 10, OUT);
-        pStepLine(ctx, cx - 18, shY + 10, cx - 34, shY + 34, 6, opts.coat);
-        pEllipse(ctx, cx - 34, shY + 36, 5, 4, opts.skin);
-        pRect(ctx, cx + 16, shY + 10, 8, 36, opts.coat);
-      } else {
-        pRect(ctx, cx - 24, shY + 8, 8, 42, opts.coat);
-        pRect(ctx, cx + 16, shY + 8, 8, 42, opts.coat);
-        pEllipse(ctx, cx - 20, shY + 52, 4, 4, opts.skin);
-        pEllipse(ctx, cx + 20, shY + 52, 4, 4, opts.skin);
-      }
-
-      // Neck & slender head (Viselner minimal 2px eyes)
-      pRect(ctx, cx - 5, shY - 8, 10, 10, opts.skin);
-      pEllipse(ctx, cx, headY, 13, 15, OUT);
-      pEllipse(ctx, cx, headY, 11, 13, opts.skin);
-      // Subtle chin shadow
-      pRect(ctx, cx - 6, headY + 8, 12, 3, 'rgba(20, 16, 19, 0.22)');
-      // Minimal 2px eyes
-      pRect(ctx, cx + (fc > 0 ? 1 : -7), headY - 2, 2, 2, OUT);
-      pRect(ctx, cx + (fc > 0 ? 6 : -2), headY - 2, 2, 2, OUT);
-
-      // Hair / Hat identity
-      if (opts.hat === 'operator_cap' || opts.hat === 'guard_cap') {
-        pTrap(ctx, cx, 24, headY - 18, cx, 26, headY - 8, opts.coat);
-        pRect(ctx, cx - 12 + (fc > 0 ? 4 : -4), headY - 10, 24, 4, OUT);
-        pRect(ctx, cx - 4, headY - 15, 8, 4, '#E29A3C'); // brass cap badge
-      } else if (opts.hat === 'hardhat') {
-        pEllipse(ctx, cx, headY - 10, 16, 10, '#d97706');
-        pRect(ctx, cx - 18, headY - 8, 36, 4, '#b45309');
-        pRect(ctx, cx - 4, headY - 16, 8, 5, '#FEF3C7'); // headlamp
-      } else if (opts.hat === 'beanie') {
-        pEllipse(ctx, cx, headY - 10, 14, 10, '#3b4d6b');
-        pRect(ctx, cx - 14, headY - 6, 28, 4, '#64748b');
-      } else if (opts.hat === 'bun') {
-        pEllipse(ctx, cx, headY - 10, 13, 8, opts.hair);
-        pEllipse(ctx, cx - 12 * fc, headY - 14, 7, 7, opts.hair);
-      } else if (opts.hat === 'player') {
-        // Davi's spiky brown hair
-        pTrap(ctx, cx, 24, headY - 16, cx, 28, headY - 6, opts.hair);
-        pRect(ctx, cx - 12, headY - 21, 6, 7, opts.hair);
-        pRect(ctx, cx - 2, headY - 23, 6, 8, opts.hair);
-        pRect(ctx, cx + 7, headY - 19, 6, 6, opts.hair);
-      } else {
-        pEllipse(ctx, cx, headY - 10, 13, 7, opts.hair);
-      }
+      drawUnifiedCharacter(ctx, profile, {
+        x: cx,
+        footY: footY + 2,
+        scale: 3.85,
+        pose: 'front_idle',
+        facing: opts.facing,
+        frameIndex: opts.breath > 0 ? 1 : 0,
+        shadow: true,
+        bobY: opts.breath > 0 ? 1 : 0,
+      });
     };
 
     const render = (now: number) => {

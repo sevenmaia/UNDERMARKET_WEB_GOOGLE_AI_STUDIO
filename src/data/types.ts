@@ -198,6 +198,8 @@ export interface GuardInspectionReport {
 export interface GameState {
   playerName: string;
   playerAge?: number;
+  /** Aparência do protagonista; opcional para manter saves anteriores compatíveis. */
+  playerAppearance?: PlayerAppearance;
   shopName: string;
   setupDone: boolean;
   day: number;
@@ -236,6 +238,17 @@ export interface GameState {
   lastInspectionDay?: number;
   dealsSinceInspection?: number;
 }
+
+export type PlayerAppearance = {
+  skinTone: 'claro' | 'quente' | 'castanho' | 'escuro';
+  hairStyle: 'topete' | 'crespo' | 'raspado' | 'tranças';
+  hairColor: 'castanho' | 'preto' | 'ruivo' | 'platinado';
+  faceShape: 'quadrado' | 'longo' | 'redondo';
+  bodyBuild: 'magro' | 'medio' | 'forte';
+  height: 'baixo' | 'padrao' | 'alto';
+  jacketColor: 'oliva' | 'ferrugem' | 'azul_petroleo' | 'vinho';
+  accessory: 'nenhum' | 'oculos' | 'bandana' | 'brinco';
+};
 
 export type NpcAffinityTier = 'stranger' | 'acquaintance' | 'friendly' | 'trusted' | 'partner';
 

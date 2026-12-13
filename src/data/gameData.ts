@@ -563,6 +563,16 @@ export function createDefaultState(): GameState {
   return {
     playerName: 'Jovem Herdeiro',
     playerAge: 19,
+    playerAppearance: {
+      skinTone: 'quente',
+      hairStyle: 'topete',
+      hairColor: 'castanho',
+      faceShape: 'quadrado',
+      bodyBuild: 'medio',
+      height: 'padrao',
+      jacketColor: 'oliva',
+      accessory: 'nenhum',
+    },
     shopName: 'LOJA DO AVÔ · BOX 07',
     setupDone: false,
     day: 1,

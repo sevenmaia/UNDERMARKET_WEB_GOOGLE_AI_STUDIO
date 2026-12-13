@@ -1,4 +1,5 @@
 import { createPlayerSpriteSheet } from './playerSprite.js';
+import { drawUnifiedCharacter } from './unifiedCharacter';
 import { createWorkersMonumentSprite } from './monumentSprite.js';
 
 export const WORLD_WIDTH = 10440;
@@ -1692,80 +1693,98 @@ export function createDistrictEngine(canvas, callbacks) {
     pRect(poolX, groundY, poolW, 9, `rgba(253, 230, 138, ${(shaft.alpha * 1.35).toFixed(3)})`);
   }
 
+  function npcToUnifiedProfile(npc) {
+    if (npc.role === 'guarda') {
+      return {
+        id: `d03_${npc.id}`,
+        skinColor: npc.skinColor,
+        coatColor: npc.coatColor,
+        hatStyle: 'guard',
+        hatColor: '#0F172A',
+        accentColor: '#F59E0B',
+        beard: 'mustache',
+      };
+    }
+    if (npc.role === 'coletor' || npc.role === 'coletora' || npc.role === 'catador') {
+      const female = npc.id.includes('lucia');
+      return {
+        id: `d03_${npc.id}`,
+        skinColor: npc.skinColor,
+        coatColor: npc.coatColor,
+        hairStyle: female ? 'bun' : 'short',
+        goggles: true,
+        hasBackpack: true,
+      };
+    }
+    if (npc.role === 'vendedora') {
+      return {
+        id: `d03_${npc.id}`,
+        skinColor: npc.skinColor,
+        coatColor: npc.coatColor,
+        hatStyle: 'bandana',
+        hairStyle: 'bun',
+        apronColor: '#F1F5F9',
+      };
+    }
+    if (npc.role === 'mendigo') {
+      return {
+        id: `d03_${npc.id}`,
+        skinColor: npc.skinColor,
+        coatColor: npc.coatColor,
+        hatStyle: 'hood',
+        hatColor: '#2B1B14',
+        beard: 'beard',
+      };
+    }
+    const isFemale = npc.id.includes('lisa') || npc.id.includes('julia') || npc.id.includes('maria');
+    return {
+      id: `d03_${npc.id}`,
+      skinColor: npc.skinColor,
+      coatColor: npc.coatColor,
+      hairStyle: npc.id.includes('lisa') ? 'long' : isFemale ? 'bun' : 'short',
+      glasses: npc.id.includes('lisa'),
+      hasSatchel: npc.role === 'comerciante',
+    };
+  }
+
   function drawStreetNpc(npc, camX, w, groundY, isNear) {
     const cx = snap(npc.x - camX, 3);
     if (cx < -42 || cx > w + 42) return;
 
     const isWalking = !npc.isStationary && (npc.pauseTimer || 0) <= 0;
-    const step = isWalking ? snap(Math.sin(npc.walkPhase || 0) * 6, 3) : 0;
-    const bob = isWalking && Math.sin(npc.walkPhase || 0) > 0 ? 3 : 0;
     const isCrouched = npc.role === 'mendigo';
-    const topY = snap(groundY - 69 + (isCrouched ? 15 : bob), 3);
-
-    // Sombra no chão (grade 3px)
-    pRect(cx - 12, groundY, 24, 3, 'rgba(0,0,0,0.42)');
+    const topY = snap(groundY - 69 + (isCrouched ? 10 : 0), 3);
+    const frameIndex = isWalking
+      ? Math.floor(((npc.walkPhase || 0) / (Math.PI * 2)) * 4)
+      : Math.floor(elapsed * 1.4 + npc.x * 0.01) % 2;
 
     if (isCrouched) {
-      // MENDIGO (Tião da Sucata): Encostado num caixote, com manta marrom remendada e lata de moedas (3px grid)
-      pRect(cx - 12, groundY - 15, 24, 15, '#1b140f');
-      pRect(cx - 15, topY + 15, 30, 24, '#141013');
-      pRect(cx - 12, topY + 18, 24, 18, npc.coatColor);
-      pRect(cx - 6, topY + 24, 9, 6, '#6e4730'); // remendo na manta
-      pRect(cx - 9, topY + 3, 18, 15, '#141013');
-      pRect(cx - 6, topY + 6, 12, 12, npc.skinColor);
-      pRect(cx - 9, topY, 18, 6, '#2b1b14'); // capuz
+      // Wooden salvage crate + coin cup beside Tião da Sucata
+      const crateX = npc.facing >= 0 ? cx - 18 : cx + 8;
+      pRect(crateX, groundY - 15, 16, 15, '#141013');
+      pRect(crateX + 2, groundY - 13, 12, 11, '#5A341E');
       const canX = npc.facing > 0 ? cx + 15 : cx - 21;
       pRect(canX, groundY - 9, 6, 9, '#52525b');
       pRect(canX, groundY - 9, 6, 3, '#d4d4d8');
+      drawUnifiedCharacter(ctx, npcToUnifiedProfile(npc), {
+        x: cx,
+        footY: groundY + 4,
+        scale: 1.42,
+        pose: 'front_idle',
+        facing: npc.facing >= 0 ? 1 : -1,
+        frameIndex,
+        shadow: true,
+      });
     } else {
-      // PERNAS e botas (3px grid)
-      pRect(cx - 6 - step, groundY - 24, 6, 24, '#1b1924');
-      pRect(cx + step, groundY - 24, 6, 24, '#252230');
-      pRect(cx - 6 - step, groundY - 6, 6, 6, '#141013');
-      pRect(cx + step, groundY - 6, 6, 6, '#141013');
-
-      // Tronco e Casaco
-      pRect(cx - 12, topY + 21, 24, 27, '#141013');
-      pRect(cx - 9, topY + 24, 18, 21, npc.coatColor);
-      pRect(cx - 9, topY + 24, 3, 21, 'rgba(255,255,255,0.08)');
-
-      if (npc.role === 'guarda') {
-        // GUARDA (Sgt. Braga): Ombreiras táticas, cinto e distintivo dourado
-        pRect(cx - 15, topY + 21, 6, 6, '#475569');
-        pRect(cx + 9, topY + 21, 6, 6, '#475569');
-        pRect(cx - 9, topY + 39, 18, 3, '#1e293b');
-        pRect(cx + 3, topY + 27, 3, 3, '#f59e0b');
-      } else if (npc.role === 'vendedora') {
-        // VENDEDORA (Dona Marlene): Avental claro sobre o casaco
-        pRect(cx - 6, topY + 27, 12, 18, '#f1f5f9');
-      }
-
-      // Cabeça, Rosto e Olhar
-      pRect(cx - 9, topY + 3, 18, 18, '#141013');
-      pRect(cx - 6, topY + 6, 12, 12, npc.skinColor);
-      const eyeX = npc.facing >= 0 ? cx + 3 : cx - 6;
-      pRect(eyeX, topY + 9, 3, 3, '#141013');
-
-      if (npc.role === 'guarda') {
-        pRect(cx - 9, topY, 18, 6, '#0f172a');
-        pRect(cx - 12, topY + 3, 24, 3, '#334155');
-        pRect(npc.facing >= 0 ? cx : cx - 9, topY + 6, 9, 3, '#020617');
-      } else if (npc.role === 'coletor' || npc.role === 'coletora' || npc.role === 'catador') {
-        // Óculos de proteção na testa + mochila pesada de sucata nas costas
-        pRect(cx - 9, topY + 3, 18, 3, '#3b2818');
-        pRect(cx - 6, topY + 3, 6, 3, '#38bdf8');
-        const packX = npc.facing > 0 ? cx - 18 : cx + 12;
-        pRect(packX, topY + 21, 6, 21, '#141013');
-        pRect(packX + (npc.facing > 0 ? 3 : 0), topY + 24, 3, 15, '#784421');
-        pRect(packX, topY + 27, 6, 3, '#e29a3c');
-      } else if (npc.role === 'vendedora') {
-        // Lenço vermelho de cozinheira
-        pRect(cx - 9, topY, 18, 6, '#b91c1c');
-        pRect(cx - 6, topY + 3, 12, 3, '#fca5a5');
-      } else {
-        // Cabelo pixel art
-        pRect(cx - 9, topY, 18, 6, '#271c19');
-      }
+      drawUnifiedCharacter(ctx, npcToUnifiedProfile(npc), {
+        x: cx,
+        footY: groundY + 1,
+        scale: 1.55,
+        pose: isWalking ? 'side_walk' : npc.isStationary ? 'front_idle' : 'side_idle',
+        facing: npc.facing >= 0 ? 1 : -1,
+        frameIndex,
+        shadow: true,
+      });
     }
 
     if (isNear) {
@@ -1797,61 +1816,48 @@ export function createDistrictEngine(canvas, callbacks) {
     const cx = snap(c.x - camX, 3);
     if (cx < -36 || cx > w + 36) return;
     const walking = c.speed !== 0;
-    const bob = walking && Math.sin(elapsed * 8 + c.phase) > 0 ? 3 : 0;
-    const step = walking ? snap(Math.sin(elapsed * 8 + c.phase) * 3, 3) : 0;
-    const topY = snap(groundY - 69 + bob, 3);
+    const frameIndex = walking
+      ? Math.floor(elapsed * 6.5 + c.phase) % 4
+      : Math.floor(elapsed * 1.4 + c.phase) % 2;
 
     if (menuMode) {
-      // Pure dark silhouette walker for the Main Menu
-      pRect(cx - 9, groundY, 18, 3, 'rgba(0,0,0,0.45)');
-      // Striding legs & boots
-      pRect(cx - 6 - step, groundY - 24, 6, 24, '#0d0b12');
-      pRect(cx + step, groundY - 24, 6, 24, '#13101b');
-      // Dark coat / torso
-      pRect(cx - 12, topY + 21, 24, 27, '#0a080f');
-      pRect(cx - 9, topY + 24, 18, 21, '#120f1a');
-      pRect(cx - 9, topY + 21, 18, 3, '#1d1829');
-      if (c.hasPack) {
-        const packX = c.facing > 0 ? cx - 15 : cx + 9;
-        pRect(packX, topY + 24, 6, 18, '#0a080f');
-        pRect(packX, topY + 24, 6, 3, '#1d1829');
-      }
-      // Dark head silhouette + hat/hood
-      pRect(cx - 9, topY + 3, 18, 18, '#0a080f');
-      pRect(cx - 6, topY + 6, 12, 12, '#120f1a');
-      if (c.hasHat) {
-        pRect(cx - 9, topY, 18, 6, '#0a080f');
-        pRect(c.facing >= 0 ? cx - 6 : cx - 12, topY + 3, 18, 3, '#1d1829');
-      } else {
-        pRect(cx - 6, topY, 12, 6, '#0d0b12');
-      }
+      drawUnifiedCharacter(ctx, {
+        id: 'menu_silhouette',
+        skinColor: '#120f1a',
+        coatColor: '#120f1a',
+        hatStyle: c.hasHat ? 'cap' : 'none',
+        hasBackpack: Boolean(c.hasPack),
+        silhouetteOnly: true,
+        silhouetteColor: '#120f1a',
+      }, {
+        x: cx,
+        footY: groundY + 1,
+        scale: 1.55,
+        pose: walking ? 'side_walk' : 'side_idle',
+        facing: c.facing >= 0 ? 1 : -1,
+        frameIndex,
+        shadow: true,
+      });
       return;
     }
 
-    // Ground shadow
-    pRect(cx - 9, groundY, 18, 3, 'rgba(0,0,0,0.38)');
-    // Legs
-    pRect(cx - 6 - step, groundY - 24, 6, 24, '#1b1924');
-    pRect(cx + step, groundY - 24, 6, 24, '#252230');
-    // Coat / torso
-    pRect(cx - 12, topY + 21, 24, 27, '#141013');
-    pRect(cx - 9, topY + 24, 18, 21, c.coat);
-    if (c.hasPack) {
-      const packX = c.facing > 0 ? cx - 15 : cx + 9;
-      pRect(packX, topY + 24, 6, 18, '#5c3d28');
-      pRect(packX, topY + 27, 6, 3, '#d99326');
-    }
-    // Head & eye
-    pRect(cx - 9, topY + 3, 18, 18, '#141013');
-    pRect(cx - 6, topY + 6, 12, 12, c.skin);
-    pRect(c.facing >= 0 ? cx + 3 : cx - 6, topY + 9, 3, 3, '#141013');
-    // Hair or cap
-    if (c.hasHat) {
-      pRect(cx - 9, topY, 18, 6, '#3b3747');
-      pRect(c.facing >= 0 ? cx - 6 : cx - 12, topY + 3, 18, 3, '#4f4a61');
-    } else {
-      pRect(cx - 6, topY + 3, 12, 6, '#241c18');
-    }
+    drawUnifiedCharacter(ctx, {
+      id: `citizen_${c.coat}_${c.hasHat ? 'h' : 'n'}_${c.hasPack ? 'p' : 'n'}`,
+      skinColor: c.skin,
+      coatColor: c.coat,
+      hatStyle: c.hasHat ? 'cap' : 'none',
+      hasBackpack: Boolean(c.hasPack),
+      hairColor: '#241c18',
+      hairStyle: 'short',
+    }, {
+      x: cx,
+      footY: groundY + 1,
+      scale: 1.55,
+      pose: walking ? 'side_walk' : 'side_idle',
+      facing: c.facing >= 0 ? 1 : -1,
+      frameIndex,
+      shadow: true,
+    });
   }
 
   function update(dt) {

@@ -680,43 +680,6 @@ canvas:focus {
   color: var(--text-main);
 }
 
-.um-door-flash {
-  position: absolute;
-  left: 11%;
-  top: 14%;
-  width: 13%;
-  height: 45%;
-  background: radial-gradient(ellipse at center, rgba(254, 243, 199, 0.55) 0%, rgba(226, 154, 60, 0.2) 55%, transparent 75%);
-  animation: umDoorFlash 1.05s ease-out forwards;
-}
-
-.um-client-walk-track {
-  position: absolute;
-  top: 33%;
-  animation: umClientWalkAcross 1.05s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
-}
-
-.um-client-walk-bob {
-  animation: umClientWalkBob 0.28s ease-in-out infinite;
-}
-
-@keyframes umDoorFlash {
-  0% { opacity: 0; }
-  22% { opacity: 0.9; }
-  100% { opacity: 0; }
-}
-
-@keyframes umClientWalkAcross {
-  0% { left: 14%; opacity: 0; }
-  12% { opacity: 1; }
-  100% { left: 43%; opacity: 1; }
-}
-
-@keyframes umClientWalkBob {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-5px); }
-}
-
 .um-ctx-kicker {
   font-family: "JetBrains Mono", monospace;
   font-size: 11px;

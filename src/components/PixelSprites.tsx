@@ -1,24 +1,24 @@
 import React from 'react';
-import type { InventoryItem } from '../data/types';
+import type { InventoryItem, PlayerAppearance } from '../data/types';
 import { getItemSlotSize, getItemSpriteUrl } from '../data/itemSprites';
 
 interface PixelClientBustProps {
   coatColor?: string;
   skinColor?: string;
+  hairColor?: string;
+  goggles?: boolean;
   name: string;
 }
 
 /**
- * Frontal, immobile pixel-art client bust for the shop counter.
- * Styled in the official "Pixel Brutalista Refinado" aesthetic (Image 3 reference):
- * - Sharp rectangular head box and straight jawline.
- * - Solid geometric hair sculpt.
- * - Structured jacket with dual shoulder rivets and diagonal chest harness.
- * - Crisp 1px charcoal outline.
+ * Canonical 16-bit frontal bust matching Row 3 Col 4 of the approved NPC base sheet:
+ * square jaw with outer ears, readable 2x2 eyes, riveted shoulder pads, center zipper & amber seams.
  */
 export const PixelClientBust: React.FC<PixelClientBustProps> = ({
-  coatColor = '#3F4D38',
+  coatColor = '#4E3829',
   skinColor = '#D89B72',
+  hairColor = '#3B281E',
+  goggles = false,
   name,
 }) => {
   return (
@@ -31,66 +31,66 @@ export const PixelClientBust: React.FC<PixelClientBustProps> = ({
       aria-label={name}
       style={{ imageRendering: 'pixelated', display: 'block' }}
     >
-      {/* 1. Hair Volume / Sculpted Block (Top & Back) */}
-      <rect x="11" y="2" width="10" height="3" fill="#141013" />
-      <rect x="10" y="3" width="12" height="4" fill="#141013" />
-      <rect x="11" y="3" width="10" height="3" fill="#3B281E" />
-      <rect x="13" y="1" width="5" height="2" fill="#4D3527" /> {/* Geometric quiff */}
-      <rect x="10" y="5" width="2" height="3" fill="#3B281E" />
-      <rect x="20" y="5" width="2" height="3" fill="#291A12" />
+      {/* 1. Hair Block */}
+      <rect x="10" y="2" width="12" height="5" fill="#141013" />
+      <rect x="11" y="3" width="10" height="4" fill={hairColor} />
+      <rect x="12" y="3" width="6" height="1" fill="#5A3E2E" opacity="0.6" />
 
-      {/* 2. Head / Face Box (Crisp rectangle) */}
+      {/* Tactical Goggles on forehead when equipped */}
+      {goggles && (
+        <>
+          <rect x="11" y="4" width="10" height="2" fill="#1E2430" />
+          <rect x="12" y="4" width="3" height="2" fill="#57C8C5" />
+          <rect x="17" y="4" width="3" height="2" fill="#57C8C5" />
+          <rect x="12" y="4" width="1" height="1" fill="#C6FAF8" />
+          <rect x="17" y="4" width="1" height="1" fill="#C6FAF8" />
+        </>
+      )}
+
+      {/* 2. Stepped Ears + Head Box */}
+      <rect x="9" y="10" width="2" height="4" fill="#141013" />
+      <rect x="21" y="10" width="2" height="4" fill="#141013" />
       <rect x="10" y="6" width="12" height="11" fill="#141013" />
       <rect x="11" y="7" width="10" height="9" fill={skinColor} />
-      {/* Hair fringe on forehead */}
-      <rect x="11" y="7" width="10" height="2" fill="#3B281E" />
-      <rect x="12" y="8" width="3" height="1" fill="#4D3527" />
-      {/* Chiaroscuro shadow on right jaw */}
-      <rect x="18" y="9" width="3" height="7" fill="#B5734C" />
-      <rect x="11" y="14" width="10" height="2" fill="#B5734C" /> {/* Chin shadow block */}
+      <rect x="11" y="7" width="10" height="2" fill={hairColor} />
+      <rect x="18" y="9" width="3" height="7" fill="rgba(90, 44, 30, 0.28)" />
+      <rect x="11" y="14" width="10" height="2" fill="rgba(90, 44, 30, 0.28)" />
 
-      {/* 3. Eyebrows & Eyes (Straight horizontal blocky brows, 2x2 eye boxes) */}
+      {/* 3. Brows & 2x2 Eyes with Glint */}
       <rect x="12" y="10" width="3" height="1" fill="#221611" />
       <rect x="17" y="10" width="3" height="1" fill="#221611" />
-      {/* Left Eye */}
       <rect x="12" y="11" width="2" height="2" fill="#141013" />
       <rect x="13" y="11" width="1" height="1" fill="#F8FAFC" />
-      {/* Right Eye */}
       <rect x="17" y="11" width="2" height="2" fill="#141013" />
       <rect x="18" y="11" width="1" height="1" fill="#D9E0EB" />
 
-      {/* 4. Minimalist Nose & Straight Mouth */}
-      <rect x="15" y="12" width="1" height="2" fill="#9E5E3B" />
+      {/* 4. Nose & Firm Mouth */}
+      <rect x="15" y="12" width="1" height="2" fill="rgba(90, 44, 30, 0.45)" />
       <rect x="14" y="15" width="4" height="1" fill="#753528" />
 
-      {/* 5. High Square Collar / Neck Pilar */}
+      {/* 5. High Collar & Neck */}
       <rect x="13" y="16" width="6" height="4" fill="#141013" />
-      <rect x="14" y="16" width="4" height="3" fill="#B5734C" />
+      <rect x="14" y="16" width="4" height="3" fill="rgba(90, 44, 30, 0.35)" />
       <rect x="11" y="18" width="10" height="3" fill="#141013" />
-      <rect x="12" y="19" width="8" height="2" fill="#261E1A" /> {/* Collar base */}
+      <rect x="12" y="19" width="8" height="2" fill="#3B2B23" />
 
-      {/* 6. Frontal Structured Torso (No arms, rigid industrial jacket) */}
+      {/* 6. Structured Torso, Riveted Shoulders & Amber Trim */}
       <rect x="6" y="20" width="20" height="12" fill="#141013" />
       <rect x="7" y="21" width="18" height="11" fill={coatColor} />
-      {/* Dark central seam / zipper */}
       <rect x="15" y="20" width="2" height="12" fill="#1A1C20" />
 
-      {/* 7. Shoulder Pads with Double Square Rivets (Signature reference design) */}
-      <rect x="7" y="22" width="3" height="6" fill="#2A3326" />
-      <rect x="8" y="23" width="1" height="1" fill="#9EAF97" />
-      <rect x="8" y="26" width="1" height="1" fill="#9EAF97" />
+      {/* Riveted Shoulder Pads */}
+      <rect x="7" y="22" width="3" height="6" fill="#38414E" />
+      <rect x="8" y="23" width="1" height="1" fill="#CBD5E1" />
+      <rect x="8" y="26" width="1" height="1" fill="#94A3B8" />
+      <rect x="22" y="22" width="3" height="6" fill="#303844" />
+      <rect x="23" y="23" width="1" height="1" fill="#CBD5E1" />
+      <rect x="23" y="26" width="1" height="1" fill="#94A3B8" />
 
-      <rect x="22" y="22" width="3" height="6" fill="#22291F" />
-      <rect x="23" y="23" width="1" height="1" fill="#7C8A76" />
-      <rect x="23" y="26" width="1" height="1" fill="#7C8A76" />
-
-      {/* 8. Diagonal Chest Strap with Brass Buckle */}
-      <rect x="11" y="21" width="2" height="11" fill="#543622" />
-      <rect x="10" y="25" width="4" height="3" fill="#D49638" />
-      <rect x="11" y="26" width="2" height="1" fill="#141013" />
-
-      {/* 9. Chest Pocket Tab */}
-      <rect x="18" y="25" width="4" height="1" fill="#D49638" />
+      {/* Signature Amber Cross + Pocket Detail */}
+      <rect x="11" y="24" width="1" height="5" fill="#E29A3C" />
+      <rect x="10" y="26" width="3" height="1" fill="#E29A3C" />
+      <rect x="18" y="26" width="4" height="1" fill="#E29A3C" />
     </svg>
   );
 };
@@ -157,11 +157,18 @@ export const PixelCounterItem: React.FC<{
   );
 };
 
-export const PixelPlayerPortrait: React.FC<{ size?: number; name?: string; showFrame?: boolean }> = ({
+export const PixelPlayerPortrait: React.FC<{ size?: number; name?: string; showFrame?: boolean; appearance?: PlayerAppearance }> = ({
   size = 110,
   name = 'Protagonista',
   showFrame = true,
+  appearance,
 }) => {
+  const skin = { claro: '#F1B58A', quente: '#D89B72', castanho: '#B97852', escuro: '#875338' }[appearance?.skinTone ?? 'quente'];
+  const skinShadow = { claro: '#C98662', quente: '#B5734C', castanho: '#8E513A', escuro: '#663A2C' }[appearance?.skinTone ?? 'quente'];
+  const jacket = { oliva: '#3F4D38', ferrugem: '#70402F', azul_petroleo: '#294651', vinho: '#63333E' }[appearance?.jacketColor ?? 'oliva'];
+  const hair = { castanho: '#3B281E', preto: '#17131E', ruivo: '#713A28', platinado: '#B9A98A' }[appearance?.hairColor ?? 'castanho'];
+  const faceRadius = appearance?.faceShape === 'redondo' ? 3 : appearance?.faceShape === 'longo' ? 1 : 0;
+  const bodyScale = appearance?.bodyBuild === 'forte' ? 1.08 : appearance?.bodyBuild === 'magro' ? 0.92 : 1;
   return (
     <svg
       width={size}
@@ -193,8 +200,9 @@ export const PixelPlayerPortrait: React.FC<{ size?: number; name?: string; showF
 
       {/* Jaqueta & Busto (Largura de ombros padronizada: 48px) */}
       <rect x="8" y="44" width="48" height="16" fill="#141013" />
-      <rect x="9" y="45" width="46" height="15" fill="#3F4D38" />
-      <rect x="12" y="47" width="20" height="13" fill="#4D5C45" />
+      <g transform={`translate(${32 - 32 * bodyScale} 0) scale(${bodyScale} 1)`}>
+      <rect x="9" y="45" width="46" height="15" fill={jacket} />
+      <rect x="12" y="47" width="20" height="13" fill={jacket} opacity="0.82" />
       <rect x="34" y="47" width="18" height="13" fill="#333F2E" />
 
       {/* Ombreiras com rebites duplos */}
@@ -227,14 +235,14 @@ export const PixelPlayerPortrait: React.FC<{ size?: number; name?: string; showF
 
       {/* Rosto Padronizado: Caixa Retangular 20x22px (x=22, y=14) */}
       <rect x="21" y="13" width="22" height="23" fill="#141013" />
-      <rect x="22" y="14" width="20" height="21" fill="#D89B72" />
+      <rect x="22" y="14" width="20" height="21" rx={faceRadius} fill={skin} />
       {/* Sombra lateral chiaroscuro na face */}
-      <rect x="34" y="14" width="8" height="21" fill="#B5734C" />
-      <rect x="39" y="14" width="3" height="21" fill="#9E5E3B" />
+      <rect x="34" y="14" width="8" height="21" fill={skinShadow} />
+      <rect x="39" y="14" width="3" height="21" fill={skinShadow} opacity="0.8" />
 
       {/* Cabelo bloco volumoso com topete geométrico */}
       <rect x="20" y="8" width="24" height="9" fill="#141013" />
-      <rect x="21" y="9" width="22" height="7" fill="#3B281E" />
+      <rect x="21" y="9" width="22" height="7" fill={hair} />
       <rect x="24" y="7" width="12" height="4" fill="#4D3527" />
       <rect x="26" y="9" width="7" height="2" fill="#694A38" />
 
@@ -259,16 +267,20 @@ export const PixelPlayerPortrait: React.FC<{ size?: number; name?: string; showF
       <rect x="29" y="32" width="5" height="1" fill="#753528" />
 
       {/* Queixo sombreado em bloco horizontal */}
-      <rect x="25" y="33" width="14" height="2" fill="#B5734C" />
+      <rect x="25" y="33" width="14" height="2" fill={skinShadow} />
+      </g>
+      {appearance?.accessory === 'oculos' && <><rect x="22" y="23" width="10" height="5" fill="#141013" /><rect x="34" y="23" width="10" height="5" fill="#141013" /><rect x="31" y="24" width="4" height="2" fill="#141013" /></>}
+      {appearance?.accessory === 'brinco' && <rect x="40" y="29" width="2" height="3" fill="#D49638" />}
     </svg>
   );
 };
 
-export const PixelPlayerAvatar: React.FC<{ size?: number; name?: string }> = ({
+export const PixelPlayerAvatar: React.FC<{ size?: number; name?: string; appearance?: PlayerAppearance }> = ({
   size = 28,
   name = 'Protagonista',
+  appearance,
 }) => {
-  return <PixelPlayerPortrait size={size} name={name} showFrame={size > 34} />;
+  return <PixelPlayerPortrait size={size} name={name} showFrame={size > 34} appearance={appearance} />;
 };
 
 export interface PixelDialoguePortraitProps {

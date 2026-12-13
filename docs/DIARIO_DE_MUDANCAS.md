@@ -1,5 +1,18 @@
 # Diário de Mudanças & Rastreio de Bugs — UNDERMARKET
 
+## [2026-12-12 23:30] — Motor Corporal Unificado 24×44 + Entrada Real Porta → Balcão no Box 07
+- **Responsável:** Agente Mestre / Orquestrador
+- **Pedido:** Substituir a animação antiga de entrada do cliente no Box 07 (card flutuante sobre o monitor) por movimento real da porta até o balcão, e replicar como padrão visual único no jogo a base corporal pixel art 16-bit aprovada pelo Codex (`24×44`, cabeça quadrada com orelhas, ombreiras rebitadas, calça cargo, botas com barra caramelo), variando apenas rosto, cabelo/chapéu, roupas e cores.
+- **O que foi mudado:**
+  - `src/engine/unifiedCharacter.ts`: criado o renderizador canônico unificado (`getUnifiedSpriteSheet`, `drawUnifiedCharacter`, `drawUnifiedCounterBust`, `deriveProfileFromClient`, `deriveProfileFromPlayerAppearance`) com matriz fixa `24×44`, poses `front_idle`, `back_idle`, `side_idle`, `side_walk` (4 frames), `side_run`, `side_tired` e `silhouette`, além do busto de balcão em close-up sincronizado;
+  - `src/engine/playerSprite.js` e `src/engine/npcSprite.js`: conectados diretamente ao motor unificado mantendo `createPlayerSpriteSheet(appearance)` e `createNpcSpriteSheet(appearance)`;
+  - `src/engine/engine.js`, `src/scenes/District04Scene.tsx` e `src/scenes/ElevatorScene.tsx`: NPCs das ruas D03/D04, cidadãos, silhuetas do menu e passageiros/operador do Elevador padronizados com `drawUnifiedCharacter` (preservando badges, acessórios, silhueta da arena do menu e interações);
+  - `src/scenes/ShopInteriorCanvas.tsx`: porta blindada agora gira abrindo o corredor escuro na chegada (`arrivingClient`), o cliente entra caminhando em `side_walk` real **atrás do monitor e do balcão** crescendo suavemente até o centro (`cx`), vira de frente e encaixa no busto `drawUnifiedCounterBust`; placa `ABERTA/FECHADO` reduz opacidade enquanto a porta abre;
+  - `src/components/ClientArrivalOverlay.tsx`, `src/styles/styles.css`, `src/App.tsx` e `src/components/PixelSprites.tsx`: removido o card HTML voador antigo, sincronizado timer para `1350ms` com passos em `[260, 500, 740, 980]` ms e alinhado `PixelClientBust` ao busto canônico.
+- **Arquivos afetados:** `src/engine/unifiedCharacter.ts`, `src/engine/playerSprite.js`, `src/engine/npcSprite.js`, `src/engine/engine.js`, `src/scenes/District04Scene.tsx`, `src/scenes/ElevatorScene.tsx`, `src/scenes/ShopInteriorCanvas.tsx`, `src/components/ClientArrivalOverlay.tsx`, `src/components/PixelSprites.tsx`, `src/styles/styles.css`, `src/App.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `cmd /c "npx tsc --noEmit && npm run build"` aprovado com `0` erros (`1618` módulos, `7.86s`); HTTP `200` validado em `https://undermarket-web.vercel.app/` e `http://localhost:3000/`.
+- **Commit / Deploy:** Vercel Produção: https://undermarket-web.vercel.app (deploy `dpl_4G23fbUN559NDPuTqfsvkqJ554aL`) + GitHub `main`.
+
 ## [2026-12-12 22:30] — Remoção de Bordas Retangulares de Hover e Foco no Box 07
 - **Responsável:** Agente Mestre / Orquestrador
 - **Pedido:** Remover as bordas retangulares feias ao passar o mouse e clicar em elementos dentro da loja Box 07 (porta sobrepondo monitor, slots de ferramenta desalinhados e caixas de seleção sobre objetos).

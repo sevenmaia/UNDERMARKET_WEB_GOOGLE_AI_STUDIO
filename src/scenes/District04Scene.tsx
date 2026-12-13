@@ -17,6 +17,7 @@ import {
   Music,
 } from 'lucide-react';
 import { createPlayerSpriteSheet } from '../engine/playerSprite.js';
+import { drawUnifiedCharacter, type UnifiedCharacterProfile } from '../engine/unifiedCharacter';
 import { DISTRICT_04_NPCS } from '../data/district04NpcsData';
 import type { District04NpcProfile, District04NpcChoice } from '../data/district04NpcsData';
 import { parseDialogueSegments } from '../data/dialogueData';
@@ -1072,68 +1073,100 @@ export const District04Scene: React.FC<District04SceneProps> = ({
       }
     };
 
-    // Slender Gustavo Viselner neighbor sprite (full ~65px height matching D03 & 81px doorways!)
+    const neighborProfile = (npc: (typeof npcsRuntimeRef.current)[number]): UnifiedCharacterProfile => {
+      if (npc.role === 'sindica') {
+        return {
+          id: npc.id,
+          skinColor: npc.skinColor,
+          coatColor: npc.coatColor,
+          shirtColor: npc.shirtColor,
+          pantsColor: npc.pantsColor,
+          hairColor: npc.hairColor,
+          hairStyle: 'bun',
+          glasses: true,
+        };
+      }
+      if (npc.role === 'padeiro') {
+        return {
+          id: npc.id,
+          skinColor: npc.skinColor,
+          coatColor: npc.coatColor,
+          shirtColor: npc.shirtColor,
+          pantsColor: npc.pantsColor,
+          hairColor: npc.hairColor,
+          hatStyle: 'baker',
+          apronColor: '#E2E8F0',
+          beard: 'mustache',
+        };
+      }
+      if (npc.role === 'militar_reformado') {
+        return {
+          id: npc.id,
+          skinColor: npc.skinColor,
+          coatColor: npc.coatColor,
+          shirtColor: npc.shirtColor,
+          pantsColor: npc.pantsColor,
+          hairColor: npc.hairColor,
+          hatStyle: 'guard',
+          hatColor: '#1E293B',
+          accentColor: '#F59E0B',
+          beard: 'mustache',
+        };
+      }
+      if (npc.role === 'projecionista') {
+        return {
+          id: npc.id,
+          skinColor: npc.skinColor,
+          coatColor: npc.coatColor,
+          shirtColor: npc.shirtColor,
+          pantsColor: npc.pantsColor,
+          hairColor: npc.hairColor,
+          hairStyle: 'long',
+          glasses: true,
+        };
+      }
+      if (npc.role === 'musico') {
+        return {
+          id: npc.id,
+          skinColor: npc.skinColor,
+          coatColor: npc.coatColor,
+          shirtColor: npc.shirtColor,
+          pantsColor: npc.pantsColor,
+          hairColor: npc.hairColor,
+          hairStyle: 'quiff',
+          scarfColor: '#F59E0B',
+          hasSatchel: true,
+        };
+      }
+      return {
+        id: npc.id,
+        skinColor: npc.skinColor,
+        coatColor: npc.coatColor,
+        shirtColor: npc.shirtColor,
+        pantsColor: npc.pantsColor,
+        hairColor: npc.hairColor,
+        hairStyle: 'short',
+      };
+    };
+
+    // Standardized 24x44 canonical neighbor sprite matching D03 & Box 07 base body
     const drawViselnerNeighbor = (
       sx: number,
       groundY: number,
       npc: (typeof npcsRuntimeRef.current)[number],
       isNear: boolean
     ) => {
-      const stride = !npc.isStationary && npc.pauseTimer <= 0 ? Math.sin(npc.walkPhase) * 5 : 0;
-      const bob = !npc.isStationary && npc.pauseTimer <= 0 ? Math.abs(Math.cos(npc.walkPhase)) * 1.5 : Math.sin(elapsed * 2 + npc.x) * 0.6;
-      const fc = npc.dir;
-      const footY = groundY;
-      const hipY = footY - 28 - bob;
-      const shY = hipY - 22;
-      const headY = shY - 9;
-
-      // Soft ground shadow
-      pRect(sx - 12, footY, 24, 4, 'rgba(8, 6, 12, 0.48)');
-
-      // Slender legs & boots
-      pRect(sx - 6 + stride * 0.5, hipY, 6, 26, '#141013');
-      pRect(sx - 5 + stride * 0.5, hipY + 1, 4, 23, npc.pantsColor);
-      pRect(sx + 1 - stride * 0.5, hipY, 6, 26, '#141013');
-      pRect(sx + 2 - stride * 0.5, hipY + 1, 4, 23, npc.pantsColor);
-      pRect(sx - 7 + stride * 0.5, footY - 4, 7, 4, '#141013');
-      pRect(sx + 1 - stride * 0.5, footY - 4, 7, 4, '#141013');
-
-      // Layered coat / jacket + visible inner shirt
-      pRect(sx - 10, shY - 1, 20, 25, '#141013');
-      pRect(sx - 9, shY, 18, 23, npc.coatColor);
-      pRect(sx - 3 + fc, shY + 1, 6, 19, npc.shirtColor);
-      pRect(sx - 8, shY, 16, 2, 'rgba(254, 243, 199, 0.35)');
-      if (npc.role === 'padeiro') {
-        pRect(sx - 7, shY + 8, 14, 15, '#e2e8f0');
-      } else if (npc.role === 'musico') {
-        pRect(sx - 8, shY + 4, 16, 2, '#f59e0b');
-        pRect(sx - 12 * fc - 3, shY + 12, 7, 11, '#92400e');
-      } else if (npc.role === 'militar_reformado') {
-        pRect(sx + 2 * fc, shY + 5, 4, 2, '#f59e0b');
-      }
-
-      // Arms
-      pRect(sx - 12, shY + 2, 3, 16, npc.coatColor);
-      pRect(sx + 9, shY + 2, 3, 16, npc.coatColor);
-
-      // Oval head + minimal 2px eyes
-      pRect(sx - 6, headY - 6, 12, 13, '#141013');
-      pRect(sx - 5, headY - 5, 10, 11, npc.skinColor);
-      pRect(sx + (fc > 0 ? 1 : -4), headY - 1, 2, 2, '#141013');
-      pRect(sx + (fc > 0 ? 4 : -1), headY - 1, 2, 2, '#141013');
-
-      // Hair / Hat by role
-      if (npc.role === 'militar_reformado') {
-        pRect(sx - 7, headY - 8, 14, 4, '#1e293b');
-        pRect(sx - 6 + fc * 2, headY - 5, 12, 2, '#0f172a');
-      } else if (npc.role === 'sindica') {
-        pRect(sx - 6, headY - 8, 12, 5, npc.hairColor);
-        pRect(sx - 3 - fc * 4, headY - 10, 6, 4, npc.hairColor);
-      } else if (npc.role === 'padeiro') {
-        pRect(sx - 6, headY - 10, 12, 6, '#f8fafc');
-      } else {
-        pRect(sx - 6, headY - 8, 12, 5, npc.hairColor);
-      }
+      const isWalking = !npc.isStationary && npc.pauseTimer <= 0;
+      const headY = groundY - 62;
+      drawUnifiedCharacter(ctx, neighborProfile(npc), {
+        x: sx,
+        footY: groundY + 1,
+        scale: 1.55,
+        pose: isWalking ? 'side_walk' : npc.isStationary ? 'front_idle' : 'side_idle',
+        facing: npc.dir >= 0 ? 1 : -1,
+        frameIndex: isWalking ? Math.floor(npc.walkPhase * 1.1) % 4 : Math.floor(elapsed * 1.4 + npc.x) % 2,
+        shadow: true,
+      });
 
       if (isNear) {
         const label = `[E] ${npc.name.toUpperCase()}`;

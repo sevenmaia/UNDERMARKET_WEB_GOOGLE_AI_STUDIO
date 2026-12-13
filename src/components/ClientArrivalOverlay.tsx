@@ -1,15 +1,14 @@
 import React from 'react';
 import { MessageSquare, Search, SlidersHorizontal, X } from 'lucide-react';
 import type { ClientEncounter, InventoryItem } from '../data/types';
-import { PixelClientBust } from './PixelSprites';
 
 export interface ClientArrivalAnimationProps {
   client: ClientEncounter | null;
 }
 
 /**
- * Overlay animation inside .um-shop-viewport showing the customer entering
- * through the Box 07 door on the left and walking smoothly to the counter.
+ * Subtle non-obstructive bottom status pill shown while the Canvas animates
+ * the customer opening the shop door and walking behind the counter.
  */
 export const ClientArrivalAnimation: React.FC<ClientArrivalAnimationProps> = ({ client }) => {
   if (!client) return null;
@@ -25,47 +24,6 @@ export const ClientArrivalAnimation: React.FC<ClientArrivalAnimationProps> = ({ 
         overflow: 'hidden',
       }}
     >
-      {/* Warm doorway light pulse on the left shop door */}
-      <div className="um-door-flash" />
-
-      {/* Walking customer track from door (14%) to counter center (43%) */}
-      <div className="um-client-walk-track">
-        <div className="um-client-walk-bob">
-          <div
-            style={{
-              background: 'rgba(12, 10, 16, 0.72)',
-              border: '1px solid #8F4A1E',
-              borderRadius: 4,
-              padding: 4,
-              boxShadow: '0 8px 20px rgba(0,0,0,0.75)',
-            }}
-          >
-            <PixelClientBust
-              coatColor={client.coatColor}
-              skinColor={client.skinColor}
-              name={client.name}
-            />
-          </div>
-          <div
-            style={{
-              marginTop: 4,
-              textAlign: 'center',
-              fontFamily: 'Pixelify Sans, monospace',
-              fontSize: 11,
-              color: '#FEF3C7',
-              background: 'rgba(18, 15, 23, 0.9)',
-              border: '1px solid #C87834',
-              borderRadius: 2,
-              padding: '1px 6px',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {client.name}
-          </div>
-        </div>
-      </div>
-
-      {/* Subtle bottom status pill during 1.1s walk */}
       <div
         style={{
           position: 'absolute',

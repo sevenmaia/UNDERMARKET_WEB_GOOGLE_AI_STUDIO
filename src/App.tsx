@@ -1754,7 +1754,7 @@ export function App() {
     setArrivingClient(nextClient);
     playDoorEnter();
 
-    [240, 500, 760].forEach((ms) => {
+    [260, 500, 740, 980].forEach((ms) => {
       const tId = window.setTimeout(() => playStepClick(), ms);
       arrivalTimersRef.current.push(tId);
     });
@@ -1765,7 +1765,7 @@ export function App() {
       setClientState(nextClient);
       playRepairClink();
       notify(`${nextClient.name} chegou ao balcão.`);
-    }, 1080);
+    }, 1350);
     arrivalTimersRef.current.push(arriveId);
   };
 
@@ -1975,7 +1975,7 @@ export function App() {
               setShowProfileMenu((prev) => !prev);
             }}
           >
-            <PixelPlayerAvatar size={32} name={state.playerName} />
+            <PixelPlayerAvatar size={32} name={state.playerName} appearance={state.playerAppearance} />
           </button>
 
           {showProfileMenu && (
@@ -1992,7 +1992,7 @@ export function App() {
                   }}
                   title="Retrato em moldura de madeira de demolição (Carvalho Jr.)"
                 >
-                  <PixelPlayerPortrait size={58} name={state.playerName} showFrame={true} />
+                  <PixelPlayerPortrait size={58} name={state.playerName} showFrame={true} appearance={state.playerAppearance} />
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <span className="um-ctx-kicker" style={{ color: '#57C8C5' }}>
@@ -2554,6 +2554,7 @@ export function App() {
                         : null
                   }
                   client={client}
+                  arrivingClient={arrivingClient}
                   stockCount={state.inventory.length}
                   partsCount={state.parts}
                   suppliesCount={state.supplies}

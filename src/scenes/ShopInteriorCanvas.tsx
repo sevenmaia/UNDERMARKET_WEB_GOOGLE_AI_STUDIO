@@ -9,6 +9,11 @@ import type {
   ToolState,
 } from '../data/types';
 import { getCachedSpriteImage, getItemSpriteUrl } from '../data/itemSprites';
+import {
+  deriveProfileFromClient,
+  drawUnifiedCharacter,
+  drawUnifiedCounterBust,
+} from '../engine/unifiedCharacter';
 
 function computeShopLayout(W: number, H: number) {
   const extraW = Math.max(0, W - 480);
@@ -197,6 +202,7 @@ interface ShopInteriorCanvasProps {
   matItems: MatEntry[];
   selectedMatItemId: string | null;
   client: ClientEncounter | null;
+  arrivingClient?: ClientEncounter | null;
   stockCount: number;
   partsCount: number;
   suppliesCount: number;
@@ -246,6 +252,7 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
   matItems,
   selectedMatItemId,
   client,
+  arrivingClient = null,
   stockCount,
   partsCount,
   suppliesCount,
@@ -264,6 +271,15 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const entitiesRef = useRef<BenchEntity[]>([]);
   const sizeRef = useRef<{ w: number; h: number }>({ w: 560, h: 300 });
+  const arrivalAnimRef = useRef<{ clientId: string; startedAt: number } | null>(null);
+
+  useEffect(() => {
+    if (arrivingClient) {
+      arrivalAnimRef.current = { clientId: arrivingClient.id, startedAt: 0 };
+    } else {
+      arrivalAnimRef.current = null;
+    }
+  }, [arrivingClient]);
   const fxParticlesRef = useRef<
     Array<{
       x: number;
@@ -1090,121 +1106,6 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       }
     };
 
-    const drawClientBust = (c: ClientEncounter, t: number) => {
-      const baseY = counterY;
-      // Subtle calm idle breathing (0 or 1 logical px) & natural occasional eye blink
-      const breathY = Math.sin(t * 2.1) > 0.55 ? -1 : 0;
-      const blinking = t % 4.6 < 0.13;
-      const arch = (c.archetype || '').toLowerCase();
-      const hasRespirator = arch.includes('coletor') || arch.includes('técnic') || arch.includes('tecnic');
-
-      // Torso & High-Collar Subterranean Coat (strictly frontal, zero arms/hands on counter)
-      p(cx - 27, baseY - 36 + breathY, 54, 36 - breathY, '#17131E');
-      p(cx - 25, baseY - 34 + breathY, 50, 34 - breathY, '#231D2A');
-      p(cx - 23, baseY - 32 + breathY, 46, 32 - breathY, c.coatColor);
-      // Warm overhead counter lamp rim highlight on shoulders
-      p(cx - 23, baseY - 32 + breathY, 13, 2, 'rgba(232, 215, 182, 0.24)');
-      p(cx + 10, baseY - 32 + breathY, 13, 2, 'rgba(232, 215, 182, 0.24)');
-      // Riveted shoulder pads
-      p(cx - 24, baseY - 30 + breathY, 8, 12, '#353C46');
-      p(cx - 22, baseY - 28 + breathY, 2, 2, '#A99AA8');
-      p(cx - 22, baseY - 23 + breathY, 2, 2, '#A99AA8');
-      p(cx + 16, baseY - 30 + breathY, 8, 12, '#353C46');
-      p(cx + 20, baseY - 28 + breathY, 2, 2, '#A99AA8');
-      p(cx + 20, baseY - 23 + breathY, 2, 2, '#A99AA8');
-      // Scavenger leather chest harness + brass buckle + pocket flaps
-      p(cx - 15, baseY - 19 + breathY, 11, 3, '#74432A');
-      p(cx + 4, baseY - 19 + breathY, 11, 3, '#74432A');
-      p(cx - 14, baseY - 18 + breathY, 9, 1, '#E29A3C');
-      p(cx + 5, baseY - 18 + breathY, 9, 1, '#E29A3C');
-      p(cx - 11, baseY - 31 + breathY, 3, 22, '#6E3F27');
-      p(cx - 11, baseY - 24 + breathY, 3, 3, '#E29A3C');
-      // Center jacket zip/placket & high padded collar
-      p(cx - 3, baseY - 34 + breathY, 6, 34 - breathY, '#17131E');
-      p(cx - 2, baseY - 33 + breathY, 4, 33 - breathY, '#3B3342');
-      p(cx - 1, baseY - 33 + breathY, 1, 33 - breathY, '#64534B');
-      p(cx - 13, baseY - 39 + breathY, 26, 8, '#17131E');
-      p(cx - 11, baseY - 38 + breathY, 22, 6, '#5E422F');
-      p(cx - 9, baseY - 38 + breathY, 18, 2, '#8E6446');
-      p(cx - 5, baseY - 34 + breathY, 10, 5, '#2E2836');
-
-      // Neck
-      p(cx - 5, baseY - 44, 10, 7, '#17131E');
-      p(cx - 4, baseY - 43, 8, 5, '#8F5B3C');
-
-      // Head & Facial Structure
-      p(cx - 13, baseY - 73, 26, 31, '#17131E');
-      p(cx - 11, baseY - 71, 22, 27, c.skinColor);
-      p(cx - 11, baseY - 71, 22, 2, 'rgba(232, 215, 182, 0.22)');
-      p(cx - 11, baseY - 49, 22, 5, 'rgba(90, 44, 30, 0.35)');
-      // Ears
-      p(cx - 14, baseY - 62, 3, 7, '#17131E');
-      p(cx - 13, baseY - 61, 2, 5, c.skinColor);
-      p(cx + 11, baseY - 62, 3, 7, '#17131E');
-      p(cx + 11, baseY - 61, 2, 5, c.skinColor);
-
-      // Hair or Hat/Cap (when hatColor is defined)
-      p(cx - 13, baseY - 78, 26, 11, '#17131E');
-      if (c.hatColor) {
-        p(cx - 12, baseY - 77, 24, 8, c.hatColor);
-        p(cx - 10, baseY - 77, 20, 2, 'rgba(255, 244, 210, 0.24)');
-        p(cx - 14, baseY - 71, 28, 3, '#17131E');
-        p(cx - 12, baseY - 70, 24, 2, '#2B2433');
-      } else {
-        p(cx - 11, baseY - 76, 22, 8, '#321E17');
-        p(cx - 8, baseY - 79, 7, 3, '#321E17');
-        p(cx + 1, baseY - 78, 6, 2, '#4A2E23');
-        p(cx - 7, baseY - 76, 9, 2, '#543528');
-      }
-
-      // Tactical Goggles on forehead/hat
-      if (c.goggles) {
-        p(cx - 12, baseY - 75, 24, 3, '#3B3342');
-        p(cx - 10, baseY - 76, 9, 6, '#17131E');
-        p(cx + 1, baseY - 76, 9, 6, '#17131E');
-        p(cx - 9, baseY - 75, 7, 4, '#64534B');
-        p(cx + 2, baseY - 75, 7, 4, '#64534B');
-        p(cx - 8, baseY - 74, 5, 2, '#57C8C5');
-        p(cx + 3, baseY - 74, 5, 2, '#57C8C5');
-        p(cx - 7, baseY - 74, 2, 1, '#C6FAF8');
-        p(cx + 4, baseY - 74, 2, 1, '#C6FAF8');
-      }
-
-      // Eyebrows & Expressive Eyes (with sclera glint + natural blink)
-      p(cx - 8, baseY - 64, 5, 1, '#241512');
-      p(cx + 3, baseY - 64, 5, 1, '#241512');
-      if (blinking) {
-        p(cx - 8, baseY - 60, 4, 1, '#17131E');
-        p(cx + 4, baseY - 60, 4, 1, '#17131E');
-      } else {
-        p(cx - 8, baseY - 61, 4, 3, '#17131E');
-        p(cx - 7, baseY - 61, 1, 2, '#E8D7B6');
-        p(cx + 4, baseY - 61, 4, 3, '#17131E');
-        p(cx + 5, baseY - 61, 1, 2, '#E8D7B6');
-      }
-      // Nose bridge
-      p(cx - 1, baseY - 59, 2, 4, 'rgba(110, 56, 38, 0.65)');
-
-      // Subterranean Respirator Mask (Coletor/Técnico) or Mouth
-      if (hasRespirator) {
-        p(cx - 8, baseY - 55, 16, 10, '#17131E');
-        p(cx - 6, baseY - 54, 12, 8, '#363F4A');
-        p(cx - 2, baseY - 53, 4, 6, '#1B2028');
-        p(cx - 1, baseY - 52, 2, 1, '#7D8794');
-        p(cx - 1, baseY - 50, 2, 1, '#7D8794');
-        // Side filter canisters with amber warning rings
-        p(cx - 11, baseY - 53, 4, 6, '#17131E');
-        p(cx - 10, baseY - 52, 2, 4, '#566170');
-        p(cx - 10, baseY - 50, 2, 1, '#E29A3C');
-        p(cx + 7, baseY - 53, 4, 6, '#17131E');
-        p(cx + 8, baseY - 52, 2, 4, '#566170');
-        p(cx + 8, baseY - 50, 2, 1, '#E29A3C');
-      } else {
-        p(cx - 4, baseY - 52, 8, 2, '#5E2F28');
-        p(cx - 3, baseY - 52, 6, 1, '#7A4238');
-      }
-    };
-
     const render = (now: number) => {
       const t = now / 1000;
       const off = power === 'apagao';
@@ -1214,6 +1115,20 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       const metroActive = metroPhase < 2.2;
       const metroProgress = metroActive ? metroPhase / 2.2 : 0;
       const signSwayX = metroActive ? Math.round(Math.sin(t * 28) * 1) : 0;
+
+      // Client door-to-counter arrival progress (real Canvas depth behind monitor & counter)
+      const activeArrival = arrivingClient && mode === 'balcao' ? arrivalAnimRef.current : null;
+      if (activeArrival && activeArrival.startedAt === 0) {
+        activeArrival.startedAt = now;
+      }
+      const arrivalElapsedMs = activeArrival ? Math.max(0, now - activeArrival.startedAt) : 0;
+      const arrivalProg = activeArrival ? Math.min(1, arrivalElapsedMs / 1350) : 0;
+      let doorOpenAmt = 0;
+      if (activeArrival) {
+        if (arrivalProg < 0.16) doorOpenAmt = arrivalProg / 0.16;
+        else if (arrivalProg < 0.44) doorOpenAmt = 1;
+        else if (arrivalProg < 0.66) doorOpenAmt = 1 - (arrivalProg - 0.44) / 0.22;
+      }
 
       ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
       ctx.imageSmoothingEnabled = false;
@@ -1391,127 +1306,155 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       p(fanX + 1, fanY + 20, 1, 1, '#A99AA8');
       p(fanX + 20, fanY + 20, 1, 1, '#A99AA8');
 
-      // 2. Left: Armored Bulkhead Door with 3-Knuckle Hinges, Deadbolt, Hazard Kickplate & Street Visor
+      // 2. Left: Armored Bulkhead Door with animated entry swing when client arrives
       p(doorX - 4, doorY - 3, 84, counterY - doorY + 3, '#17131E');
       p(doorX - 2, doorY - 1, 80, counterY - doorY + 1, '#3B3342');
-      p(doorX, doorY, 76, counterY - doorY, '#49404A');
-      p(doorX, doorY, 76, 2, '#73625A');
-      p(doorX + 3, doorY + 3, 70, counterY - doorY - 6, '#28222F');
-      // Inner armored seam, corner rivets & subtle rust patina
-      p(doorX + 6, doorY + 5, 64, 1, '#3B3342');
-      p(doorX + 6, doorY + 5, 1, counterY - doorY - 12, '#3B3342');
-      p(doorX + 69, doorY + 5, 1, counterY - doorY - 12, '#1D1824');
-      p(doorX + 5, doorY + 8, 2, 6, '#74432A');
-      p(doorX + 67, doorY + 46, 2, 8, '#74432A');
-      // Heavy 3-knuckle hinges
-      for (const hy of [doorY + 14, Math.round((doorY + counterY) / 2) - 4, counterY - 38]) {
-        p(doorX - 2, hy, 5, 9, '#17131E');
-        p(doorX - 1, hy + 1, 3, 7, '#64534B');
-        p(doorX, hy + 2, 1, 5, '#A99AA8');
-      }
-      // Heavy deadbolt housing, status LED & industrial lever handle
-      p(doorX + 61, doorY + 56, 10, 18, '#17131E');
-      p(doorX + 62, doorY + 57, 8, 16, '#49404A');
-      p(doorX + 64, doorY + 59, 4, 3, shopOpen ? '#79883D' : '#A84742');
-      p(doorX + 64, doorY + 63, 4, 2, '#9A6334');
-      p(doorX + 58, doorY + 66, 10, 3, '#C2B6C4');
-      p(doorX + 59, doorY + 66, 7, 1, '#E8D7B6');
-      p(doorX + 65, doorY + 69, 3, 2, '#64534B');
-      p(doorX + 2, doorY + 2, 2, 2, '#8D808E');
-      p(doorX + 72, doorY + 2, 2, 2, '#8D808E');
+      if (doorOpenAmt > 0.04) {
+        // Reveal dark subterranean corridor & warm hallway spill behind swinging door
+        const doorH = counterY - doorY;
+        p(doorX, doorY, 76, doorH, '#0F0B16');
+        p(doorX + 4, doorY + 6, 68, doorH - 22, '#171222');
+        p(doorX, counterY - 16, 76, 16, '#1E1828');
+        p(
+          doorX + 6,
+          doorY + 4,
+          64,
+          doorH - 8,
+          `rgba(226, 154, 60, ${(0.12 * doorOpenAmt).toFixed(3)})`,
+        );
 
-      // Beveled kickplate with worn diagonal hazard stripes & rubber threshold seal
-      p(doorX + 4, counterY - 24, 68, 20, '#1B1622');
-      p(doorX + 4, counterY - 24, 68, 2, '#564B58');
-      for (let sx = doorX + 7; sx < doorX + 66; sx += 11) {
-        p(sx, counterY - 19, 5, 4, '#B0703C');
-        p(sx - 1, counterY - 15, 5, 4, '#8A5229');
-        p(sx - 2, counterY - 11, 4, 3, '#58311D');
-      }
-      p(doorX + 3, counterY - 4, 70, 3, '#14101A');
+        // Hinged steel door leaf pivoting left
+        const swingW = Math.max(10, Math.round(76 * (1 - doorOpenAmt * 0.78)));
+        p(doorX, doorY, swingW, doorH, '#49404A');
+        p(doorX, doorY, swingW, 2, '#73625A');
+        if (swingW > 14) {
+          p(doorX + 3, doorY + 3, swingW - 6, doorH - 6, '#28222F');
+        }
+        if (swingW > 24) {
+          p(doorX + 8, doorY + 13, Math.max(4, swingW - 14), 38, '#191422');
+        }
+        p(doorX + swingW - 3, doorY + 4, 2, doorH - 8, '#17131E');
+        p(doorX + swingW - 5, doorY + 65, 4, 3, '#C2B6C4');
+      } else {
+        p(doorX, doorY, 76, counterY - doorY, '#49404A');
+        p(doorX, doorY, 76, 2, '#73625A');
+        p(doorX + 3, doorY + 3, 70, counterY - doorY - 6, '#28222F');
+        // Inner armored seam, corner rivets & subtle rust patina
+        p(doorX + 6, doorY + 5, 64, 1, '#3B3342');
+        p(doorX + 6, doorY + 5, 1, counterY - doorY - 12, '#3B3342');
+        p(doorX + 69, doorY + 5, 1, counterY - doorY - 12, '#1D1824');
+        p(doorX + 5, doorY + 8, 2, 6, '#74432A');
+        p(doorX + 67, doorY + 46, 2, 8, '#74432A');
+        // Heavy 3-knuckle hinges
+        for (const hy of [doorY + 14, Math.round((doorY + counterY) / 2) - 4, counterY - 38]) {
+          p(doorX - 2, hy, 5, 9, '#17131E');
+          p(doorX - 1, hy + 1, 3, 7, '#64534B');
+          p(doorX, hy + 2, 1, 5, '#A99AA8');
+        }
+        // Heavy deadbolt housing, status LED & industrial lever handle
+        p(doorX + 61, doorY + 56, 10, 18, '#17131E');
+        p(doorX + 62, doorY + 57, 8, 16, '#49404A');
+        p(doorX + 64, doorY + 59, 4, 3, shopOpen ? '#79883D' : '#A84742');
+        p(doorX + 64, doorY + 63, 4, 2, '#9A6334');
+        p(doorX + 58, doorY + 66, 10, 3, '#C2B6C4');
+        p(doorX + 59, doorY + 66, 7, 1, '#E8D7B6');
+        p(doorX + 65, doorY + 69, 3, 2, '#64534B');
+        p(doorX + 2, doorY + 2, 2, 2, '#8D808E');
+        p(doorX + 72, doorY + 2, 2, 2, '#8D808E');
 
-      // Corridor bulkhead beacon & stepped glow spill
-      p(doorX + 23, doorY - 10, 30, 7, '#17131E');
-      p(doorX + 25, doorY - 9, 26, 5, '#49404A');
-      p(doorX + 28, doorY - 8, 20, 3, shopOpen ? '#E29A3C' : '#A84742');
-      p(doorX + 31, doorY - 7, 14, 1, shopOpen ? '#FFE39E' : '#F08C86');
-      p(
-        doorX + 16,
-        doorY - 3,
-        44,
-        10,
-        shopOpen ? `rgba(226, 154, 60, ${flicker + 0.045})` : 'rgba(168, 71, 66, 0.085)',
-      );
+        // Beveled kickplate with worn diagonal hazard stripes & rubber threshold seal
+        p(doorX + 4, counterY - 24, 68, 20, '#1B1622');
+        p(doorX + 4, counterY - 24, 68, 2, '#564B58');
+        for (let sx = doorX + 7; sx < doorX + 66; sx += 11) {
+          p(sx, counterY - 19, 5, 4, '#B0703C');
+          p(sx - 1, counterY - 15, 5, 4, '#8A5229');
+          p(sx - 2, counterY - 11, 4, 3, '#58311D');
+        }
+        p(doorX + 3, counterY - 4, 70, 3, '#14101A');
 
-      // Wire-reinforced visor with Distrito 03 subterranean street depth, silhouettes & metro pass
-      const vx = doorX + 10;
-      const vy = doorY + 13;
-      p(vx - 2, vy - 2, 60, 44, '#17131E');
-      p(vx - 1, vy - 1, 58, 42, '#564B58');
-      p(vx, vy, 56, 40, '#16111E');
-      // Subterranean gallery ceiling pipe & distant masonry arch (zero open sky)
-      p(vx, vy + 2, 56, 3, '#221B2C');
-      p(vx, vy + 5, 56, 1, '#58311D');
-      p(vx, vy + 25, 56, 15, '#1E1828');
-      p(vx, vy + 25, 56, 1, '#2D2438');
-      // Across-alley neon shopfront glows + wet floor reflections
-      p(vx + 4, vy + 8, 17, 11, 'rgba(226, 154, 60, 0.25)');
-      p(vx + 7, vy + 10, 11, 6, 'rgba(255, 214, 130, 0.26)');
-      p(vx + 6, vy + 31, 13, 3, 'rgba(226, 154, 60, 0.12)');
-      p(vx + 33, vy + 8, 18, 10, 'rgba(87, 200, 197, 0.18)');
-      p(vx + 37, vy + 10, 10, 5, 'rgba(168, 71, 66, 0.24)');
-      p(vx + 35, vy + 32, 14, 2, 'rgba(87, 200, 197, 0.1)');
+        // Corridor bulkhead beacon & stepped glow spill
+        p(doorX + 23, doorY - 10, 30, 7, '#17131E');
+        p(doorX + 25, doorY - 9, 26, 5, '#49404A');
+        p(doorX + 28, doorY - 8, 20, 3, shopOpen ? '#E29A3C' : '#A84742');
+        p(doorX + 31, doorY - 7, 14, 1, shopOpen ? '#FFE39E' : '#F08C86');
+        p(
+          doorX + 16,
+          doorY - 3,
+          44,
+          10,
+          shopOpen ? `rgba(226, 154, 60, ${flicker + 0.045})` : 'rgba(168, 71, 66, 0.085)',
+        );
 
-      // Passing metro carriage light flash in background gallery
-      if (metroActive) {
-        const mxCar = vx + Math.round((1 - metroProgress) * 72) - 16;
-        for (let wIdx = 0; wIdx < 3; wIdx++) {
-          const wx = mxCar + wIdx * 14;
-          if (wx + 9 > vx && wx < vx + 56) {
-            const clipX = Math.max(vx, wx);
-            const clipW = Math.min(vx + 56, wx + 9) - clipX;
-            if (clipW > 0) {
-              p(clipX, vy + 9, clipW, 7, 'rgba(255, 220, 145, 0.34)');
+        // Wire-reinforced visor with Distrito 03 subterranean street depth, silhouettes & metro pass
+        const vx = doorX + 10;
+        const vy = doorY + 13;
+        p(vx - 2, vy - 2, 60, 44, '#17131E');
+        p(vx - 1, vy - 1, 58, 42, '#564B58');
+        p(vx, vy, 56, 40, '#16111E');
+        // Subterranean gallery ceiling pipe & distant masonry arch (zero open sky)
+        p(vx, vy + 2, 56, 3, '#221B2C');
+        p(vx, vy + 5, 56, 1, '#58311D');
+        p(vx, vy + 25, 56, 15, '#1E1828');
+        p(vx, vy + 25, 56, 1, '#2D2438');
+        // Across-alley neon shopfront glows + wet floor reflections
+        p(vx + 4, vy + 8, 17, 11, 'rgba(226, 154, 60, 0.25)');
+        p(vx + 7, vy + 10, 11, 6, 'rgba(255, 214, 130, 0.26)');
+        p(vx + 6, vy + 31, 13, 3, 'rgba(226, 154, 60, 0.12)');
+        p(vx + 33, vy + 8, 18, 10, 'rgba(87, 200, 197, 0.18)');
+        p(vx + 37, vy + 10, 10, 5, 'rgba(168, 71, 66, 0.24)');
+        p(vx + 35, vy + 32, 14, 2, 'rgba(87, 200, 197, 0.1)');
+
+        // Passing metro carriage light flash in background gallery
+        if (metroActive) {
+          const mxCar = vx + Math.round((1 - metroProgress) * 72) - 16;
+          for (let wIdx = 0; wIdx < 3; wIdx++) {
+            const wx = mxCar + wIdx * 14;
+            if (wx + 9 > vx && wx < vx + 56) {
+              const clipX = Math.max(vx, wx);
+              const clipW = Math.min(vx + 56, wx + 9) - clipX;
+              if (clipW > 0) {
+                p(clipX, vy + 9, clipW, 7, 'rgba(255, 220, 145, 0.34)');
+              }
             }
           }
         }
-      }
 
-      // Passing pedestrian silhouettes in coats/caps
-      const sil1 = vx + Math.floor((t * 9.5) % 48);
-      const sil2 = vx + 46 - Math.floor((t * 6.2) % 46);
-      p(sil1 + 1, vy + 13, 5, 4, 'rgba(11, 8, 15, 0.92)');
-      p(sil1, vy + 17, 7, 14, 'rgba(11, 8, 15, 0.92)');
-      p(sil1 + 1, vy + 31, 2, 8, 'rgba(11, 8, 15, 0.92)');
-      p(sil1 + 4, vy + 31, 2, 8, 'rgba(11, 8, 15, 0.92)');
-      p(sil2 + 1, vy + 16, 4, 4, 'rgba(15, 11, 20, 0.86)');
-      p(sil2, vy + 20, 6, 11, 'rgba(15, 11, 20, 0.86)');
-      p(sil2 + 1, vy + 31, 4, 8, 'rgba(15, 11, 20, 0.86)');
+        // Passing pedestrian silhouettes in coats/caps
+        const sil1 = vx + Math.floor((t * 9.5) % 48);
+        const sil2 = vx + 46 - Math.floor((t * 6.2) % 46);
+        p(sil1 + 1, vy + 13, 5, 4, 'rgba(11, 8, 15, 0.92)');
+        p(sil1, vy + 17, 7, 14, 'rgba(11, 8, 15, 0.92)');
+        p(sil1 + 1, vy + 31, 2, 8, 'rgba(11, 8, 15, 0.92)');
+        p(sil1 + 4, vy + 31, 2, 8, 'rgba(11, 8, 15, 0.92)');
+        p(sil2 + 1, vy + 16, 4, 4, 'rgba(15, 11, 20, 0.86)');
+        p(sil2, vy + 20, 6, 11, 'rgba(15, 11, 20, 0.86)');
+        p(sil2 + 1, vy + 31, 4, 8, 'rgba(15, 11, 20, 0.86)');
 
-      // Steel security wire mesh + stepped glass sheen + condensation bead
-      for (let mx = vx + 8; mx < vx + 56; mx += 9) {
-        p(mx, vy, 1, 40, 'rgba(100, 83, 75, 0.48)');
-      }
-      for (let my = vy + 10; my < vy + 40; my += 10) {
-        p(vx, my, 56, 1, 'rgba(100, 83, 75, 0.38)');
-      }
-      p(vx + 3, vy + 3, 5, 1, 'rgba(232, 215, 182, 0.2)');
-      p(vx + 2, vy + 4, 3, 1, 'rgba(232, 215, 182, 0.16)');
-      p(vx + 51, vy + 36, 2, 2, 'rgba(87, 200, 197, 0.22)');
+        // Steel security wire mesh + stepped glass sheen + condensation bead
+        for (let mx = vx + 8; mx < vx + 56; mx += 9) {
+          p(mx, vy, 1, 40, 'rgba(100, 83, 75, 0.48)');
+        }
+        for (let my = vy + 10; my < vy + 40; my += 10) {
+          p(vx, my, 56, 1, 'rgba(100, 83, 75, 0.38)');
+        }
+        p(vx + 3, vy + 3, 5, 1, 'rgba(232, 215, 182, 0.2)');
+        p(vx + 2, vy + 4, 3, 1, 'rgba(232, 215, 182, 0.16)');
+        p(vx + 51, vy + 36, 2, 2, 'rgba(87, 200, 197, 0.22)');
 
-      // Hanging reversible door plaque backing (ABERTA / FECHADO) with brass chain
-      p(doorSignX + Math.round(doorSignW / 2) - 5 + signSwayX, doorSignY - 4, 1, 4, '#9A6334');
-      p(doorSignX + Math.round(doorSignW / 2) + 4 + signSwayX, doorSignY - 4, 1, 4, '#9A6334');
-      p(doorSignX - 1 + signSwayX, doorSignY - 1, doorSignW + 2, doorSignH + 2, '#17131E');
-      p(doorSignX + signSwayX, doorSignY, doorSignW, doorSignH, shopOpen ? '#232B1A' : '#2D1A1C');
-      p(doorSignX + signSwayX, doorSignY, doorSignW, 1, shopOpen ? '#79883D' : '#A84742');
-      p(
-        doorSignX + signSwayX,
-        doorSignY + doorSignH - 1,
-        doorSignW,
-        1,
-        shopOpen ? '#79883D' : '#A84742',
-      );
+        // Hanging reversible door plaque backing (ABERTA / FECHADO) with brass chain
+        p(doorSignX + Math.round(doorSignW / 2) - 5 + signSwayX, doorSignY - 4, 1, 4, '#9A6334');
+        p(doorSignX + Math.round(doorSignW / 2) + 4 + signSwayX, doorSignY - 4, 1, 4, '#9A6334');
+        p(doorSignX - 1 + signSwayX, doorSignY - 1, doorSignW + 2, doorSignH + 2, '#17131E');
+        p(doorSignX + signSwayX, doorSignY, doorSignW, doorSignH, shopOpen ? '#232B1A' : '#2D1A1C');
+        p(doorSignX + signSwayX, doorSignY, doorSignW, 1, shopOpen ? '#79883D' : '#A84742');
+        p(
+          doorSignX + signSwayX,
+          doorSignY + doorSignH - 1,
+          doorSignW,
+          1,
+          shopOpen ? '#79883D' : '#A84742',
+        );
+      }
 
       // 3. Top Center: Industrial Hood Lamp + Stepped Warm Cone + Wide Painted Metal Shop Sign
       const signW = Math.min(208, vitW + 8);
@@ -1846,9 +1789,48 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
         p(bmx, bmy, 1, 1, 'rgba(255, 227, 158, 0.2)');
       }
 
-      // 6. Client NPC Bust behind counter
-      if (client && mode === 'balcao') {
-        drawClientBust(client, t);
+      // 6. Client walking arrival (behind counter & monitor!) or counter NPC bust
+      if (activeArrival && arrivingClient) {
+        const arriveProfile = deriveProfileFromClient(arrivingClient);
+        const startX = doorX + 32;
+        if (arrivalProg >= 0.05 && arrivalProg < 0.84) {
+          const walkT = Math.max(0, Math.min(1, (arrivalProg - 0.14) / 0.70));
+          const eased = walkT < 0.5 ? 2 * walkT * walkT : 1 - Math.pow(-2 * walkT + 2, 2) / 2;
+          const walkX = startX + (cx - startX) * eased;
+          const scale = 1.92 + 0.70 * eased;
+          const footY = counterY + 32 + Math.round(12 * eased);
+          const frameIndex = Math.floor(arrivalElapsedMs / 145) % 4;
+          const bobY = frameIndex === 1 || frameIndex === 3 ? -1 : 0;
+          const alpha = arrivalProg < 0.14 ? Math.max(0, Math.min(1, (arrivalProg - 0.05) / 0.09)) : 1;
+          drawUnifiedCharacter(ctx, arriveProfile, {
+            x: walkX,
+            footY,
+            scale,
+            pose: 'side_walk',
+            facing: 1,
+            frameIndex,
+            alpha,
+            shadow: false,
+            bobY,
+          });
+        } else if (arrivalProg >= 0.84 && arrivalProg < 0.92) {
+          drawUnifiedCharacter(ctx, arriveProfile, {
+            x: cx,
+            footY: counterY + 45,
+            scale: 2.66,
+            pose: 'front_idle',
+            facing: 1,
+            frameIndex: 0,
+            shadow: false,
+          });
+        } else if (arrivalProg >= 0.92) {
+          const settleT = Math.min(1, (arrivalProg - 0.92) / 0.08);
+          drawUnifiedCounterBust(ctx, arriveProfile, cx, counterY, t, {
+            offsetY: Math.round((1 - settleT) * 2),
+          });
+        }
+      } else if (client && mode === 'balcao') {
+        drawUnifiedCounterBust(ctx, deriveProfileFromClient(client), cx, counterY, t);
       }
 
       // 7. Foreground Heavy Reclaimed-Wood Counter over Riveted Steel Frame (NO player hands/arms/legs)
@@ -2396,6 +2378,7 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
     matSlots,
     selectedMatItemId,
     client,
+    arrivingClient,
     stockCount,
     partsCount,
     suppliesCount,
@@ -2631,6 +2614,8 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
             textShadow: '0 1px 0 #17131E',
             whiteSpace: 'nowrap',
             boxShadow: '0 2px 0 rgba(0,0,0,0.75)',
+            opacity: arrivingClient && mode === 'balcao' ? 0.12 : 1,
+            transition: 'opacity 160ms ease',
           }}
         >
           {shopOpen ? labels.doorOpen : labels.doorClosed}
