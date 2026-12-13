@@ -1,5 +1,24 @@
 # Diário de Mudanças & Rastreio de Bugs — UNDERMARKET
 
+## [2026-12-12 22:30] — Remoção de Bordas Retangulares de Hover e Foco no Box 07
+- **Responsável:** Agente Mestre / Orquestrador
+- **Pedido:** Remover as bordas retangulares feias ao passar o mouse e clicar em elementos dentro da loja Box 07 (porta sobrepondo monitor, slots de ferramenta desalinhados e caixas de seleção sobre objetos).
+- **O que foi mudado:**
+  - `src/scenes/ShopInteriorCanvas.tsx`: removido o retângulo `ctx.strokeRect` de hover em `render()` e os `ctx.strokeRect` de foco/seleção ativa (armário, bancada, vitrine, cliente, slots do tapete, prancheta e sweep da lupa), substituindo por brilho interno discreto ou apenas pelos cantos dourados no item selecionado;
+  - `src/scenes/ShopInteriorCanvas.tsx`: alinhadas as hitboxes das ferramentas do balcão às docas `toolSlot` para centralizar o tooltip flutuante, adicionado `outline: none` / `userSelect: none` no `<canvas>` e refinado o tooltip HiDPI com filete inferior colorido e sombra limpa;
+  - `src/scenes/shopFrames.css`: trocado o `outline: 2px solid #ffbe54` de `.box-frame` ao passar o mouse por brilho suave e remoção de foco nativo ao clicar;
+  - `src/styles/styles.css`: adicionado `outline: none` em `button:focus:not(:focus-visible)` e `canvas:focus`.
+- **Arquivos afetados:** `src/scenes/ShopInteriorCanvas.tsx`, `src/scenes/shopFrames.css`, `src/styles/styles.css`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `cmd /c "npx tsc --noEmit && npm run build"` aprovado com `0` erros (`1617` módulos, `9.70s`); HTTP `200` validado em `https://undermarket-web.vercel.app/` e `http://localhost:3000/`.
+- **Commit / Deploy:** Vercel Produção: https://undermarket-web.vercel.app (deploy `dpl_HwivJ9nGguDwsY4Mb7VMRY1iQANv`) + GitHub `main`.
+
+## [2026-12-12 22:52] — Prévia Canvas real do NPC na biblioteca
+- **Responsável:** Codex
+- **Pedido:** A biblioteca não deveria apenas exibir a imagem; era necessário mostrar o NPC feito em código.
+- **O que foi mudado:** A aba `NPC Base em Código` agora renderiza uma prévia Canvas 2D procedural com poses-base, proporção 24×44 lógica e legenda técnica. A imagem aprovada permanece abaixo apenas como comparação.
+- **Arquivos afetados:** `public/objetos_refino.html`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** Prévia ligada ao `switchView('npc-base')`; imagem e Canvas ficam separados para distinguir referência de runtime.
+
 ## [2026-12-12 22:03] — Correção de Escala HiDPI no Canvas do Box 07
 - **Responsável:** Agente Mestre / Orquestrador
 - **Pedido:** Corrigir bug visual em que o Canvas do Box 07 encolhia para o canto superior esquerdo enquanto os letreiros ficavam espalhados na tela inteira (`o game esta bugando`).

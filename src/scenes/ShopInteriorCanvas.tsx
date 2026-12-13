@@ -263,7 +263,6 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const entitiesRef = useRef<BenchEntity[]>([]);
-  const hoveredRef = useRef<BenchEntity['id'] | null>(null);
   const sizeRef = useRef<{ w: number; h: number }>({ w: 560, h: 300 });
   const fxParticlesRef = useRef<
     Array<{
@@ -312,10 +311,6 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
   });
   const [hovered, setHovered] = useState<BenchEntity['id'] | null>(null);
   const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>({ w: 560, h: 300 });
-
-  useEffect(() => {
-    hoveredRef.current = hovered;
-  }, [hovered]);
 
   // Measure available container so the pixel-art shop fills 100% of width & height with 1:1 square pixels
   useEffect(() => {
@@ -682,20 +677,20 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       },
       {
         id: 'tool_lupa',
-        x: lupaX - 2,
-        y: lupaY - 2,
-        w: 32,
-        h: 30,
+        x: lupaX - 3,
+        y: lupaY - 3,
+        w: 28,
+        h: 26,
         label: labels.tools.lupa.toUpperCase(),
         color: tools.lupa ? '#E29A3C' : '#A99AA8',
         available: tools.lupa,
       },
       {
         id: 'tool_scanner',
-        x: scannerX - 2,
-        y: scannerY - 2,
-        w: 32,
-        h: 30,
+        x: scannerX - 3,
+        y: scannerY - 3,
+        w: 30,
+        h: 28,
         label: labels.tools.scanner.toUpperCase(),
         sublabel: tools.scanner ? undefined : labels.lockedTag,
         color: tools.scanner ? '#57C8C5' : '#A99AA8',
@@ -703,20 +698,20 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       },
       {
         id: 'tool_limpador',
-        x: limpadorX - 2,
-        y: limpadorY - 2,
-        w: 32,
-        h: 30,
+        x: limpadorX - 3,
+        y: limpadorY - 3,
+        w: 30,
+        h: 26,
         label: labels.tools.limpador.toUpperCase(),
         color: tools.limpador ? '#79883D' : '#A99AA8',
         available: tools.limpador,
       },
       {
         id: 'tool_solda',
-        x: soldaX - 2,
-        y: soldaY - 2,
-        w: 32,
-        h: 30,
+        x: soldaX - 3,
+        y: soldaY - 3,
+        w: 30,
+        h: 28,
         label: labels.tools.solda.toUpperCase(),
         sublabel: tools.solda ? undefined : labels.lockedTag,
         color: tools.solda ? '#E29A3C' : '#A99AA8',
@@ -724,10 +719,10 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       },
       {
         id: 'tool_kitReparo',
-        x: kitReparoX - 2,
-        y: kitReparoY - 2,
-        w: 32,
-        h: 30,
+        x: kitReparoX - 3,
+        y: kitReparoY - 3,
+        w: 30,
+        h: 26,
         label: labels.tools.kitReparo.toUpperCase(),
         sublabel: tools.kitReparo ? undefined : labels.lockedTag,
         color: tools.kitReparo ? '#57C8C5' : '#A99AA8',
@@ -735,10 +730,10 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       },
       {
         id: 'tool_etiquetadora',
-        x: etiquetadoraX - 2,
-        y: etiquetadoraY - 2,
-        w: 32,
-        h: 30,
+        x: etiquetadoraX - 3,
+        y: etiquetadoraY - 3,
+        w: 30,
+        h: 28,
         label: labels.tools.etiquetadora.toUpperCase(),
         sublabel: tools.etiquetadora ? undefined : labels.lockedTag,
         color: tools.etiquetadora ? '#E29A3C' : '#A99AA8',
@@ -746,10 +741,10 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       },
       {
         id: 'tool_embaladora',
-        x: embaladoraX - 2,
-        y: embaladoraY - 2,
-        w: 34,
-        h: 32,
+        x: embaladoraX - 3,
+        y: embaladoraY - 3,
+        w: 32,
+        h: 28,
         label: labels.tools.embaladora.toUpperCase(),
         sublabel: tools.embaladora ? undefined : labels.lockedTag,
         color: tools.embaladora ? '#57C8C5' : '#A99AA8',
@@ -1671,9 +1666,7 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       p(cx - 45, shelfY - 5, 90, 9, '#2B2433');
 
       if (panelFocus === 'armario') {
-        ctx.strokeStyle = '#E29A3C';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(shelfX - 1.5, shelfY - 1.5, shelfW + 3, shelfH + 3);
+        p(shelfX + 2, shelfY + 2, shelfW - 4, shelfH - 4, 'rgba(226, 154, 60, 0.07)');
       }
 
       // Central Glass Vitrine (STRICTLY EMPTY of items unless real vitrineItems exist)
@@ -1835,13 +1828,9 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       p(benchX - 2, counterY - 32, benchW + 4, 2, '#564B58');
 
       if (mode === 'bancada') {
-        ctx.strokeStyle = '#E29A3C';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(benchX - 2.5, benchY + 0.5, benchW + 5, counterY - benchY - 1);
+        p(benchX + 2, benchY + 2, benchW - 4, counterY - benchY - 4, 'rgba(226, 154, 60, 0.05)');
       } else if (mode === 'vitrine') {
-        ctx.strokeStyle = '#57C8C5';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(vitX - 2.5, vitY - 2.5, vitW + 5, vitH + 5);
+        p(vitX + 3, vitY + 3, vitW - 6, vitH - 6, 'rgba(87, 200, 197, 0.07)');
       }
 
       // Ambient Floating Golden Dust Motes inside overhead & bench lamp cones
@@ -1860,11 +1849,6 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       // 6. Client NPC Bust behind counter
       if (client && mode === 'balcao') {
         drawClientBust(client, t);
-        if (panelFocus === 'client_chat') {
-          ctx.strokeStyle = '#57C8C5';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(cx - 27.5, counterY - 77.5, 55, 77);
-        }
       }
 
       // 7. Foreground Heavy Reclaimed-Wood Counter over Riveted Steel Frame (NO player hands/arms/legs)
@@ -2184,10 +2168,7 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
         const isSel = entry.item.id === selectedMatItemId || (visibleMatItems.length === 1 && idx === 0);
 
         if (isSel) {
-          p(sx, sy, slot.boxW, slot.boxH, 'rgba(226, 154, 60, 0.15)');
-          ctx.strokeStyle = '#E29A3C';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(sx + 0.5, sy + 0.5, slot.boxW - 1, slot.boxH - 1);
+          p(sx, sy, slot.boxW, slot.boxH, 'rgba(226, 154, 60, 0.14)');
           p(sx - 1, sy - 1, 6, 2, '#FFD078');
           p(sx - 1, sy - 1, 2, 6, '#FFD078');
           p(sx + slot.boxW - 5, sy - 1, 6, 2, '#FFD078');
@@ -2197,10 +2178,7 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
           p(sx + slot.boxW - 5, sy + slot.boxH - 1, 6, 2, '#FFD078');
           p(sx + slot.boxW - 1, sy + slot.boxH - 5, 2, 6, '#FFD078');
         } else {
-          p(sx, sy, slot.boxW, slot.boxH, 'rgba(20, 16, 27, 0.52)');
-          ctx.strokeStyle = '#3B3342';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(sx + 0.5, sy + 0.5, slot.boxW - 1, slot.boxH - 1);
+          p(sx, sy, slot.boxW, slot.boxH, 'rgba(20, 16, 27, 0.42)');
         }
 
         const itemY = visibleMatItems.length === 4 ? slot.cy - 3 : slot.cy;
@@ -2329,10 +2307,10 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       p(clipboardX + 39, clipboardY + 15, 1, 2, '#D97B84');
       p(clipboardX + 39, clipboardY + 17, 1, 16, '#E29A3C');
       p(clipboardX + 39, clipboardY + 33, 1, 3, '#F2E5C6');
-      if (panelFocus === 'tasks' || taskPulse) {
-        ctx.strokeStyle = taskPulse ? '#B8CD6A' : '#E29A3C';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(clipboardX - 1.5, clipboardY - 1.5, 43, 51);
+      if (taskPulse) {
+        p(clipboardX + 4, clipboardY + 5, 32, 38, 'rgba(184, 205, 106, 0.18)');
+      } else if (panelFocus === 'tasks') {
+        p(clipboardX + 4, clipboardY + 5, 32, 38, 'rgba(226, 154, 60, 0.10)');
       }
 
       // 14b. TACTILE WORKSHOP JUICE: Tool Sweeps & Pixel Particles (Solda, Limpeza, Lupa, Lacre, Café)
@@ -2346,9 +2324,6 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
           if (sw.kind === 'lupa') {
             const sweepX = left + 4 + Math.round(prog * (sw.w - 10));
             p(sweepX, top + 3, 3, sw.h - 6, 'rgba(255, 227, 158, 0.45)');
-            ctx.strokeStyle = '#FFD078';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(left - 1.5, top - 1.5, sw.w + 3, sw.h + 3);
           } else if (sw.kind === 'wrap') {
             const bandX = left + 2 + Math.round(prog * (sw.w - 8));
             p(bandX, top + 2, 5, sw.h - 4, 'rgba(198, 250, 248, 0.5)');
@@ -2393,20 +2368,11 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       ctx.fillRect(0, counterY - 3, W, 3);
       ctx.restore();
 
-      // 15. Hover Highlight only on pixel canvas (text tooltip rendered crisp in HiDPI DOM overlay)
+      // 15. Power/dimming overlay (hover feedback rendered purely via cursor + crisp HiDPI DOM tooltip)
       if (power === 'apagao') {
         p(0, 0, W, H, 'rgba(5, 7, 15, 0.58)');
       } else if (power === 'falha' && Math.sin(t * 5.7) > 0.86) {
         p(0, 0, W, H, 'rgba(5, 7, 15, 0.28)');
-      }
-      const activeHover = hoveredRef.current;
-      if (activeHover) {
-        const hz = entitiesRef.current.find((h) => h.id === activeHover);
-        if (hz) {
-          ctx.strokeStyle = hz.color;
-          ctx.lineWidth = 1;
-          ctx.strokeRect(hz.x + 0.5, hz.y + 0.5, hz.w - 1, hz.h - 1);
-        }
       }
 
       rafId = requestAnimationFrame(render);
@@ -2470,6 +2436,8 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
           height: '100%',
           imageRendering: 'pixelated',
           display: 'block',
+          outline: 'none',
+          userSelect: 'none',
           cursor: hovered ? 'pointer' : 'default',
         }}
       />
@@ -2811,17 +2779,18 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
               left: `${Math.max(8, Math.min(92, ((hoveredEntity.x + hoveredEntity.w / 2) / layout.W) * 100))}%`,
               top: `${Math.max(6, (hoveredEntity.y / layout.H) * 100 - 1.2)}%`,
               transform: 'translate(-50%, -100%)',
-              background: '#17131E',
+              background: 'rgba(20, 16, 27, 0.94)',
               color: '#E8D7B6',
-              border: `1px solid ${hoveredEntity.color}`,
-              borderRadius: '2px',
+              border: '1px solid rgba(232, 215, 182, 0.24)',
+              borderBottom: `2px solid ${hoveredEntity.color}`,
+              borderRadius: '4px',
               padding: '3px 8px',
               fontFamily: '"JetBrains Mono", monospace',
               fontSize: '11px',
               fontWeight: 700,
               letterSpacing: '0.03em',
               whiteSpace: 'nowrap',
-              boxShadow: '0 2px 0 rgba(0, 0, 0, 0.65)',
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.55)',
             }}
           >
             {hoverText}

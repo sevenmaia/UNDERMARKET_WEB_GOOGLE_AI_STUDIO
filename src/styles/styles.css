@@ -42,6 +42,11 @@ select:focus-visible {
   outline-offset: 2px;
 }
 
+button:focus:not(:focus-visible),
+canvas:focus {
+  outline: none;
+}
+
 .um-shell {
   display: flex;
   flex-direction: column;

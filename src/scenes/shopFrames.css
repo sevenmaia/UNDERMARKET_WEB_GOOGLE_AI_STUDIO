@@ -1,5 +1,6 @@
 button.box-frame {position:absolute; display:grid; place-items:center; border:0; padding:0; background:transparent; color:#d7a464; cursor:zoom-in; border-radius:1px; font:bold clamp(10px,1.1vw,18px) monospace}
-button.box-frame:hover,button.box-frame:focus-visible {outline:2px solid #ffbe54; outline-offset:1px}
+button.box-frame:focus {outline:none}
+button.box-frame:hover,button.box-frame:focus-visible {outline:none; box-shadow:0 0 0 1px rgba(255,190,84,.42), 0 0 10px rgba(255,190,84,.22); background:rgba(255,190,84,.06)}
 .box-frame img {position:absolute; inset:9%; width:82%; height:82%; object-fit:contain; background:#231e23}
 .is-blackout .box-frame img {filter:brightness(.4)}
 dialog.box-zoom {padding:0; color:#f4dbb4; background:#17131e; border:2px solid #986443; border-radius:6px; max-width:min(94vw,850px); max-height:94vh; font:15px system-ui}
