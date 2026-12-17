@@ -1346,6 +1346,7 @@
       <button class="sec-btn active" id="tabBtnAnchor" onclick="switchView('anchor')">★ 75 Objetos Ilustrados (106 Sprites Frontais: Todos os 18 Grupos Representados)</button>
       <button class="sec-btn" id="tabBtnCatalog" onclick="switchView('catalog')">📦 Catálogo Mestre Completo (311 Itens — Grupos 01 a 18)</button>
       <button class="sec-btn" id="tabBtnNpc" onclick="switchView('npc')">👥 Personagens & NPCs (Aprovação do Visual Triplo: Frente, Perfil & Retrato)</button>
+      <button class="sec-btn" id="tabBtnNpcBase" onclick="switchView('npc-base')">🧍 NPC Base em Código</button>
       <button class="sec-btn" id="tabBtnRua" onclick="switchView('rua')">🏛️ Decorações da Rua (Estilo Monumento — 10 Props)</button>
       <button class="sec-btn" id="tabBtnFachadas" onclick="switchView('fachadas')">🏢 Fachadas da Rua (Placa Limpa — 12 Lojas)</button>
       <button class="sec-btn" id="tabBtnD03" onclick="switchView('d03')">🏪 Fachadas D03</button>
@@ -1475,6 +1476,20 @@
       <!-- GRID DE CARDS -->
       <div class="npc-cards-grid" id="npcCardsContainer"></div>
 
+    </div>
+
+    <div id="sectionNpcBase" style="display:none;">
+      <div class="npc-section-header">
+        <div class="npc-section-title">
+          <h2>🧍 NPC Base em Código <span class="badge">PROPORÇÃO CANÔNICA</span></h2>
+          <p>Referência visual do modelo procedural reutilizado na bancada, rua, metrô, elevador e arena. Implementação em <code>src/engine/npcSprite.js</code>, usando Canvas 2D e a matriz do personagem aprovado.</p>
+        </div>
+      </div>
+      <div class="npc-lineup-stage" style="padding:24px; text-align:center;">
+        <canvas id="npcBaseCodePreview" width="960" height="720" style="display:block; width:min(100%, 960px); height:auto; margin:0 auto; image-rendering:pixelated; border:2px solid var(--border-steel); background:#100d16;"></canvas>
+        <p style="max-width:900px; margin:16px auto 0; color:var(--text-dim);">Prévia desenhada em Canvas 2D pela biblioteca. A folha aprovada abaixo serve apenas como comparação visual; o runtime usa a mesma lógica procedural em <code>src/engine/npcSprite.js</code>.</p>
+        <img src="./referencias/personagem_base_poses_box07.png" alt="Referência aprovada do NPC base" style="display:block; width:min(100%, 900px); margin:16px auto 0; image-rendering:pixelated; opacity:.72; border:1px solid var(--border-steel); background:#100d16;">
+      </div>
     </div>
 
     <!-- SEÇÃO 4: DECORAÇÕES DA RUA (ESTILO MONUMENTO) -->
@@ -3449,6 +3464,40 @@
       setTimeout(() => { t.style.display = 'none'; }, 2200);
     }
 
+    function drawNpcBaseCodePreview() {
+      const canvas = document.getElementById('npcBaseCodePreview');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#100d16'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const poses = [
+        ['FRENTE', 120, 1], ['COSTAS', 360, 2], ['PERFIL E', 600, 3], ['PERFIL D', 840, 4],
+        ['SILHUETA', 120, 5], ['LATERAL', 360, 6], ['CAMINHANDO', 600, 7], ['ELEVADOR', 840, 8],
+        ['LUTA E', 120, 9], ['LUTA D', 360, 10], ['IMPACTO', 600, 11], ['RETRATO', 840, 12],
+      ];
+      function sprite(x, y, mode) {
+        const s = mode === 12 ? 8 : 4, ox = x - 12 * s;
+        const oy = mode > 4 && mode < 9 ? y + 6 : y;
+        if (mode === 5 || mode === 6) { ctx.fillStyle='#303040'; ctx.fillRect(ox+7*s,oy,10*s,43*s); return; }
+        ctx.fillStyle = '#141013'; ctx.fillRect(ox + 7*s, oy, 10*s, 11*s);
+        ctx.fillStyle = '#D89B72'; ctx.fillRect(ox + 8*s, oy + s, 8*s, 8*s);
+        ctx.fillStyle = '#3B281E'; ctx.fillRect(ox + 7*s, oy - s, 10*s, 3*s);
+        ctx.fillStyle = '#57C8C5'; ctx.fillRect(ox + 9*s, oy - s, 2*s, s); ctx.fillRect(ox + 13*s, oy - s, 2*s, s);
+        ctx.fillStyle = '#141013'; ctx.fillRect(ox + 9*s, oy + 4*s, 2*s, 2*s); ctx.fillRect(ox + 13*s, oy + 4*s, 2*s, 2*s);
+        ctx.fillStyle = '#695338'; ctx.fillRect(ox + 5*s, oy + 11*s, 14*s, 16*s);
+        ctx.fillStyle = '#856B49'; ctx.fillRect(ox + 7*s, oy + 13*s, 5*s, 11*s);
+        ctx.fillStyle = '#3E4D61'; ctx.fillRect(ox + 4*s, oy + 13*s, 3*s, 8*s); ctx.fillRect(ox + 17*s, oy + 13*s, 3*s, 8*s);
+        ctx.fillStyle = '#D99E32'; ctx.fillRect(ox + 10*s, oy + 16*s, 2*s, 4*s);
+        ctx.fillStyle = '#3E4D61'; ctx.fillRect(ox + 7*s, oy + 27*s, 4*s, 13*s); ctx.fillRect(ox + 13*s, oy + 27*s, 4*s, 13*s);
+        ctx.fillStyle = '#523022'; ctx.fillRect(ox + 6*s, oy + 40*s, 6*s, 3*s); ctx.fillRect(ox + 13*s, oy + 40*s, 6*s, 3*s);
+        if (mode === 7 || mode === 9) { ctx.fillStyle='#695338'; ctx.fillRect(ox+2*s,oy+16*s,5*s,3*s); ctx.fillRect(ox+17*s,oy+14*s,5*s,3*s); }
+        if (mode === 8) { ctx.fillStyle='#D99E32'; ctx.fillRect(ox+19*s,oy+19*s,3*s,2*s); }
+        if (mode === 10 || mode === 11) { ctx.fillStyle='#695338'; ctx.fillRect(ox+1*s,oy+12*s,6*s,4*s); ctx.fillRect(ox+17*s,oy+17*s,6*s,4*s); }
+      }
+      poses.forEach(([label, x, mode], i) => { const y = 55 + Math.floor(i/4)*220; ctx.fillStyle='#E8D7B6'; ctx.font='bold 13px Consolas'; ctx.textAlign='center'; ctx.fillText(label, x, y-20); sprite(x, y, mode); });
+      ctx.fillStyle='#57C8C5'; ctx.font='12px Consolas'; ctx.textAlign='center'; ctx.fillText('Canvas 2D · NPC_BASE_PROPORTIONS · 24×44 lógico · matriz canônica', 480, 700);
+    }
+
     function switchView(view) {
       const box = document.getElementById('sectionBox');
       box.hidden = view !== 'box07';
@@ -3464,6 +3513,8 @@
       document.getElementById('sectionCatalog').style.display = view === 'catalog' ? 'block' : 'none';
       const secNpc = document.getElementById('sectionNpc');
       if (secNpc) secNpc.style.display = view === 'npc' ? 'block' : 'none';
+      const secNpcBase = document.getElementById('sectionNpcBase');
+      if (secNpcBase) secNpcBase.style.display = view === 'npc-base' ? 'block' : 'none';
       const secRua = document.getElementById('sectionRua');
       if (secRua) secRua.style.display = view === 'rua' ? 'block' : 'none';
       const secFachadas = document.getElementById('sectionFachadas');
@@ -3473,6 +3524,9 @@
       document.getElementById('tabBtnCatalog').classList.toggle('active', view === 'catalog');
       const tabNpc = document.getElementById('tabBtnNpc');
       if (tabNpc) tabNpc.classList.toggle('active', view === 'npc');
+      const tabNpcBase = document.getElementById('tabBtnNpcBase');
+      if (tabNpcBase) tabNpcBase.classList.toggle('active', view === 'npc-base');
+      if (view === 'npc-base') drawNpcBaseCodePreview();
       const tabRua = document.getElementById('tabBtnRua');
       if (tabRua) tabRua.classList.toggle('active', view === 'rua');
       const tabFachadas = document.getElementById('tabBtnFachadas');

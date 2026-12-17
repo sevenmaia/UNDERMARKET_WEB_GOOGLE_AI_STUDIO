@@ -26,6 +26,7 @@ import { PixelDialoguePortrait, PixelPlayerPortrait } from '../components/PixelS
 import { MobileStreetControls } from '../components/MobileStreetControls';
 import { PlayerHomeScene } from './PlayerHomeScene';
 import { playCoinChime, playDoorEnter, playErrorBuzz, playStepClick } from '../engine/sfx';
+import { syncHiDpiCanvas } from '../engine/canvasCrisp';
 
 export interface District04SceneProps {
   money: number;
@@ -537,10 +538,10 @@ export const District04Scene: React.FC<District04SceneProps> = ({
       pRect(x + w - 3, y, 3, h, borderColor);
       ctx.save();
       let fontSize = 11;
-      ctx.font = `bold ${fontSize}px "Pixelify Sans", monospace`;
-      while (fontSize > 7.5 && ctx.measureText(text).width > w - 12) {
+      ctx.font = `bold ${fontSize}px "JetBrains Mono", monospace`;
+      while (fontSize > 8.5 && ctx.measureText(text).width > w - 12) {
         fontSize -= 0.5;
-        ctx.font = `bold ${fontSize}px "Pixelify Sans", monospace`;
+        ctx.font = `bold ${fontSize}px "JetBrains Mono", monospace`;
       }
       ctx.globalAlpha = glowAlpha;
       ctx.textAlign = 'center';
@@ -1409,7 +1410,7 @@ export const District04Scene: React.FC<District04SceneProps> = ({
           pRect(bx, by, bw, 20, 'rgba(20, 16, 28, 0.94)');
           pRect(bx, by, bw, 3, loc.color);
           ctx.fillStyle = '#FEF3C7';
-          ctx.font = 'bold 11px "Pixelify Sans", monospace';
+          ctx.font = 'bold 11px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
           ctx.fillText(loc.prompt, Math.round(sx + dw / 2), by + 14);
         }
@@ -1541,12 +1542,9 @@ export const District04Scene: React.FC<District04SceneProps> = ({
       lastTs = now;
 
       const parent = canvas.parentElement;
-      const w = parent ? parent.clientWidth : window.innerWidth;
-      const h = parent ? parent.clientHeight : window.innerHeight - 46;
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-      }
+      const w = Math.max(1, parent ? parent.clientWidth : window.innerWidth);
+      const h = Math.max(1, parent ? parent.clientHeight : window.innerHeight - 46);
+      syncHiDpiCanvas(canvas, ctx, w, h, parent ?? canvas);
 
       update(dt, w);
       draw(w, h);
@@ -1731,7 +1729,7 @@ export const District04Scene: React.FC<District04SceneProps> = ({
         <canvas
           ref={canvasRef}
           onClick={handleCanvasClick}
-          style={{ width: '100%', height: '100%', display: 'block', imageRendering: 'pixelated', cursor: 'pointer', touchAction: 'manipulation' }}
+          style={{ width: '100%', height: '100%', display: 'block', imageRendering: 'auto', cursor: 'pointer', touchAction: 'manipulation' }}
         />
 
         {(() => {

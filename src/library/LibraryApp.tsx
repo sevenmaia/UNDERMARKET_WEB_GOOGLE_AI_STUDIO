@@ -1,24 +1,43 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Box,
   Building2,
+  Code2,
+  Compass,
   Cpu,
   Crosshair,
+  Film,
   Gamepad2,
   Gem,
   Home,
   Image as ImageIcon,
+  Layers,
+  LayoutGrid,
   Menu,
+  Music,
   Package,
+  Palette,
   Radio,
-  ShieldCheck,
+  Rocket,
+  Sparkles,
   Store,
   Trees,
+  UserCheck,
   Users,
   Wrench,
   X,
 } from 'lucide-react';
 import { AssetGalleryTab } from './AssetGalleryTab';
+import { BarAbrigoStudioPage } from './BarAbrigoStudioPage';
+import { CodeDesignSystemPage } from './CodeDesignSystemPage';
+import { CodeBackgroundsPage, CodeFacadesPage, CodeInteriorsPage } from './CodeFacadesAndWorldsPage';
+import { CodeAnimationsPage, CodeNpcsPage, CodeSpritesPage } from './CodeMotionSpritesNpcsPage';
+import { CodeVehiclesWeaponsPage } from './CodeVehiclesWeaponsPage';
 import { CombatLabPage } from './CombatLabPage';
+import { InteriorStudioLabPage } from './InteriorStudioLabPage';
+import { MultiTierDistrictLabPage } from './MultiTierDistrictLabPage';
+import { SceneBuilderLabPage } from './SceneBuilderLabPage';
+import { TheaterStudioPage } from './TheaterStudioPage';
 import {
   LIBRARY_CHARACTERS,
   LIBRARY_PAGE_SECTIONS,
@@ -29,9 +48,27 @@ import { NpcPlaygroundPage } from './NpcPlaygroundPage';
 import { NpcShowcaseTab } from './NpcShowcaseTab';
 
 const PAGE_ICONS: Record<LibraryPageId, React.ReactNode> = {
+  'code-design-system': <Palette size={15} />,
+  'code-fachadas': <Code2 size={15} />,
+  'code-interiores': <Layers size={15} />,
+  'code-fundos-cenarios': <Sparkles size={15} />,
+  'code-animacoes': <Film size={15} />,
+  'code-sprites': <Box size={15} />,
+  'code-veiculos-armas': <Crosshair size={15} />,
+  'code-npcs': <UserCheck size={15} />,
+  'studio-interior-lab': <Layers size={15} />,
+  'studio-bar-abrigo': <Store size={15} />,
+  'studio-teatro-baixa': <Music size={15} />,
+  'studio-multinivel-lab': <Building2 size={15} />,
+  'studio-scene-builder': <LayoutGrid size={15} />,
   'npc-playground': <Gamepad2 size={15} />,
   'npc-combate': <Crosshair size={15} />,
   'npc-catalogo': <Users size={15} />,
+  'cen-salas-modulares': <Home size={15} />,
+  'cen-distritos-multinivel': <Building2 size={15} />,
+  'cen-inspiracao': <Compass size={15} />,
+  'cen-inspiracao-fachadas': <Store size={15} />,
+  'cen-inspiracao-interiores': <ImageIcon size={15} />,
   'obj-radios': <Radio size={15} />,
   'obj-eletronicos': <Cpu size={15} />,
   'obj-ferramentas': <Wrench size={15} />,
@@ -55,7 +92,7 @@ const ALL_PAGES: Array<LibraryPageDef & { groupTitle: string }> = LIBRARY_PAGE_S
 function resolvePageFromHash(): LibraryPageId {
   const hash = window.location.hash.replace(/^#/, '');
   const found = ALL_PAGES.find((p) => p.hash === hash || p.id === hash);
-  return found ? found.id : 'npc-playground';
+  return found ? found.id : 'code-design-system';
 }
 
 export const LibraryApp: React.FC = () => {
@@ -86,15 +123,15 @@ export const LibraryApp: React.FC = () => {
         <div className="lib-brand">
           <div className="lib-kicker-row">
             <span className="lib-badge local">
-              <ShieldCheck size={13} />
-              Ambiente Local Independente · Bloqueado no Deploy de Playtest
+              <Rocket size={13} />
+              Estúdio Próprio · Pronto para Deploy (dist-library)
             </span>
-            <span className="lib-badge amber">UNDERMARKET · Biblioteca por Páginas</span>
+            <span className="lib-badge amber">UNDERMARKET · Estúdio de Criação</span>
           </div>
-          <h1 className="lib-title">Biblioteca Oficial de Assets &amp; Simulador de NPCs</h1>
+          <h1 className="lib-title">Estúdio de Criação · UNDERMARKET</h1>
           <p className="lib-subtitle">
-            Cada categoria possui sua própria página dedicada — teste NPCs jogando ao vivo na Rua,
-            na Arena e no Box 07 ou navegue pelos sprites organizados por seção.
+            Ambiente oficial de produção, prototipagem e direção de arte — teste interiores Top-Down 3/4,
+            TV funcional, combate com cover/rendição, ângulos de parallax, NPCs e todos os sprites do jogo.
           </p>
         </div>
 
@@ -150,6 +187,19 @@ export const LibraryApp: React.FC = () => {
         </aside>
 
         <main className="lib-main-area">
+          {currentPage.id === 'code-design-system' && <CodeDesignSystemPage />}
+          {currentPage.id === 'code-fachadas' && <CodeFacadesPage />}
+          {currentPage.id === 'code-interiores' && <CodeInteriorsPage />}
+          {currentPage.id === 'code-fundos-cenarios' && <CodeBackgroundsPage />}
+          {currentPage.id === 'code-animacoes' && <CodeAnimationsPage />}
+          {currentPage.id === 'code-sprites' && <CodeSpritesPage />}
+          {currentPage.id === 'code-veiculos-armas' && <CodeVehiclesWeaponsPage />}
+          {currentPage.id === 'code-npcs' && <CodeNpcsPage />}
+          {currentPage.id === 'studio-interior-lab' && <InteriorStudioLabPage />}
+          {currentPage.id === 'studio-bar-abrigo' && <BarAbrigoStudioPage />}
+          {currentPage.id === 'studio-teatro-baixa' && <TheaterStudioPage />}
+          {currentPage.id === 'studio-multinivel-lab' && <MultiTierDistrictLabPage />}
+          {currentPage.id === 'studio-scene-builder' && <SceneBuilderLabPage />}
           {currentPage.id === 'npc-playground' && <NpcPlaygroundPage />}
           {currentPage.id === 'npc-combate' && <CombatLabPage />}
           {currentPage.id === 'npc-catalogo' && <NpcShowcaseTab />}

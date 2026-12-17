@@ -7,6 +7,7 @@ import {
   Lock,
 } from 'lucide-react';
 import { playDoorEnter, playErrorBuzz, playStepClick } from '../engine/sfx';
+import { syncHiDpiCanvas } from '../engine/canvasCrisp';
 import {
   deriveProfileFromPlayerAppearance,
   drawUnifiedCharacter,
@@ -520,16 +521,17 @@ function getElevatorHotspots(W: number, cxOff: number): ElevatorHotspots {
   const floorY = 468;
 
   // Left wall elevator floor panel (above Seu Arnaldo's cap y=323 and lever y=312)
-  const panelW = 192;
+  const maxLeftWall = Math.max(198, winX - 26);
+  const panelW = snap(Math.min(244, maxLeftWall));
   const panelH = 166;
-  const panelX = snap(Math.max(12, winX - 210));
+  const panelX = snap(Math.max(10, winX - 18 - panelW));
   const panelY = 140;
 
-  const btnW = 80;
+  const colGap = 8;
+  const btnW = Math.floor((panelW - 20 - colGap) / 2);
   const btnH = 27;
-  const startX = panelX + 11;
+  const startX = panelX + 10;
   const startY = panelY + 30;
-  const colGap = 10;
   const rowGap = 6;
 
   const floorButtons: ElevatorHotspots['floorButtons'] = [];
@@ -942,10 +944,7 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
         W = Math.max(1024, Math.min(1720, snap(H * aspect)));
       }
       logicalWidthRef.current = W;
-      if (canvas.width !== W || canvas.height !== H) {
-        canvas.width = W;
-        canvas.height = H;
-      }
+      syncHiDpiCanvas(canvas, ctx, W, H, vp ?? canvas);
       const cxOff = snap((W - 1024) / 2);
 
       const isMoving = phys.phase === 'moving_up' || phys.phase === 'moving_down';
@@ -1112,17 +1111,17 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
           }
 
           // Top district plaque kept high so street walkers stay clearly visible below
-          const plW = 290;
+          const plW = 316;
           const plX = snap(winX + (winW - plW) / 2);
           const plY = snap(lobbyTop + 26);
           pBox(ctx, plX, plY, plW, 42, '#14111d', d.accent, '#2a2438');
           ctx.fillStyle = d.lobbyLight;
-          ctx.font = 'bold 16px "Pixelify Sans", monospace';
+          ctx.font = 'bold 15px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
-          ctx.fillText(`${d.code} · ${d.shortName.toUpperCase()}  (-${d.depthM}m)`, winX + winW / 2, plY + 21);
+          ctx.fillText(`${d.code} · ${d.shortName.toUpperCase()} (-${d.depthM}m)`, winX + winW / 2, plY + 21, plW - 16);
           ctx.fillStyle = d.openAccess ? '#7cc447' : '#f59e0b';
-          ctx.font = 'bold 9px "JetBrains Mono", monospace';
-          ctx.fillText(d.openAccess ? 'ACESSO LIBERADO' : 'SETOR EM OBRA / CREDENCIAL', winX + winW / 2, plY + 35);
+          ctx.font = 'bold 10px "JetBrains Mono", monospace';
+          ctx.fillText(d.openAccess ? 'ACESSO LIBERADO' : 'SETOR EM OBRA / CREDENCIAL', winX + winW / 2, plY + 35, plW - 16);
 
           // Subtle doorway hover prompt when docked & open on D3/D4
           if (
@@ -1247,7 +1246,7 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
       pBox(ctx, leftPanel.x, leftPanel.y, leftPanel.w, leftPanel.h, '#16131f', OUT, '#5b4d38', '#0c0a12');
       pBox(ctx, leftPanel.x + 6, leftPanel.y + 6, leftPanel.w - 12, 18, '#0d1018', '#3c3448');
       ctx.fillStyle = '#E29A3C';
-      ctx.font = 'bold 10px "JetBrains Mono", monospace';
+      ctx.font = 'bold 10.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.fillText('ANDARES D1–D7', leftPanel.x + leftPanel.w / 2, leftPanel.y + 18);
 
@@ -1285,11 +1284,11 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
         ctx.textAlign = 'left';
         ctx.font = 'bold 11px "JetBrains Mono", monospace';
         ctx.fillStyle = isCurrent ? '#FEF3C7' : spec.openAccess ? '#E2E8F0' : '#94A3B8';
-        ctx.fillText(spec.code, btn.x + 16, btn.y + 17);
+        ctx.fillText(spec.code, btn.x + 15, btn.y + 17);
 
-        ctx.font = 'bold 8px "JetBrains Mono", monospace';
+        ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
         ctx.fillStyle = isCurrent ? spec.accent : '#8E9AAF';
-        ctx.fillText(spec.shortName.slice(0, 6).toUpperCase(), btn.x + 36, btn.y + 16);
+        ctx.fillText(spec.shortName.toUpperCase(), btn.x + 34, btn.y + 17, btn.w - 38);
       }
 
       // Tactile Exit / Disembark button in slot 8
@@ -1307,7 +1306,7 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
           isExitReady ? '#7cc447' : '#2e2736',
         );
         ctx.textAlign = 'center';
-        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.font = 'bold 10.5px "JetBrains Mono", monospace';
         ctx.fillStyle = isExitReady ? '#FEF3C7' : '#94A3B8';
         ctx.fillText(isExitReady ? 'SAIR' : 'TRAVADO', exitButton.x + exitButton.w / 2, exitButton.y + 17);
       }
@@ -1330,9 +1329,9 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
         );
         pRect(ctx, mapPoster.x + 6, mapPoster.y + 6, mapPoster.w - 12, 16, '#0d2228');
         ctx.fillStyle = '#50C8C2';
-        ctx.font = 'bold 9px "JetBrains Mono", monospace';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('MAPA D1–D7', mapPoster.x + mapPoster.w / 2, mapPoster.y + 17);
+        ctx.fillText('MAPA D1–D7', mapPoster.x + mapPoster.w / 2, mapPoster.y + 17, mapPoster.w - 12);
 
         // Mini shaft map layers inside poster
         const rowTop = mapPoster.y + 28;
@@ -1345,8 +1344,8 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
           pRect(ctx, mapPoster.x + 30, ry + 4, mapPoster.w - 42, Math.max(3, rowH - 8), isHere ? '#FEF3C7' : '#2d3748');
         }
         ctx.fillStyle = hov ? '#50C8C2' : '#94A3B8';
-        ctx.font = 'bold 8px "JetBrains Mono", monospace';
-        ctx.fillText('[ABRIR MAPA]', mapPoster.x + mapPoster.w / 2, mapPoster.y + mapPoster.h - 10);
+        ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
+        ctx.fillText('[ABRIR MAPA]', mapPoster.x + mapPoster.w / 2, mapPoster.y + mapPoster.h - 10, mapPoster.w - 10);
       }
 
       // 2) Quadro AVISOS & RUMORES
@@ -1364,9 +1363,9 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
         );
         pRect(ctx, infoBoard.x + 6, infoBoard.y + 6, infoBoard.w - 12, 16, '#2b2015');
         ctx.fillStyle = '#E29A3C';
-        ctx.font = 'bold 9px "JetBrains Mono", monospace';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('AVISOS & REDE', infoBoard.x + infoBoard.w / 2, infoBoard.y + 17);
+        ctx.fillText('AVISOS & REDE', infoBoard.x + infoBoard.w / 2, infoBoard.y + 17, infoBoard.w - 12);
 
         // Pinned notes inside cork/metal board
         pBox(ctx, infoBoard.x + 10, infoBoard.y + 28, Math.floor((infoBoard.w - 24) / 2), 44, '#dfd3b8', '#141013');
@@ -1388,8 +1387,8 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
         pRect(ctx, infoBoard.x + 18, infoBoard.y + 106, infoBoard.w - 40, 2, '#92400e');
 
         ctx.fillStyle = hov ? '#FEF3C7' : '#cbd5e1';
-        ctx.font = 'bold 8px "JetBrains Mono", monospace';
-        ctx.fillText('[VER RUMORES]', infoBoard.x + infoBoard.w / 2, infoBoard.y + infoBoard.h - 10);
+        ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
+        ctx.fillText('[VER RUMORES]', infoBoard.x + infoBoard.w / 2, infoBoard.y + infoBoard.h - 10, infoBoard.w - 10);
       }
 
       // 3) Cartaz NORMAS DO POÇO
@@ -1408,29 +1407,29 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
         if (safetyPoster.compact) {
           pRect(ctx, safetyPoster.x + 6, safetyPoster.y + 6, 10, 12, '#d97706');
           ctx.textAlign = 'left';
-          ctx.font = 'bold 9px "JetBrains Mono", monospace';
+          ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
           ctx.fillStyle = '#FEF3C7';
-          ctx.fillText('POÇO CENTRAL · MÁX 6 PASSAG.', safetyPoster.x + 22, safetyPoster.y + 15);
+          ctx.fillText('POÇO CENTRAL · MÁX 6 PASSAG.', safetyPoster.x + 22, safetyPoster.y + 15, safetyPoster.w - 28);
         } else {
           // Hazard header stripe
           for (let sx = safetyPoster.x + 6; sx < safetyPoster.x + safetyPoster.w - 12; sx += 12) {
             pRect(ctx, sx, safetyPoster.y + 6, 6, 8, '#d97706');
           }
           ctx.textAlign = 'center';
-          ctx.font = 'bold 9px "JetBrains Mono", monospace';
+          ctx.font = 'bold 10px "JetBrains Mono", monospace';
           ctx.fillStyle = '#E29A3C';
           ctx.fillText('NORMAS', safetyPoster.x + safetyPoster.w / 2, safetyPoster.y + 30);
-          ctx.font = 'bold 8px "JetBrains Mono", monospace';
+          ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
           ctx.fillStyle = '#cbd5e1';
-          ctx.fillText('POÇO N-S', safetyPoster.x + safetyPoster.w / 2, safetyPoster.y + 44);
+          ctx.fillText('POÇO N-S', safetyPoster.x + safetyPoster.w / 2, safetyPoster.y + 44, safetyPoster.w - 10);
           pBox(ctx, safetyPoster.x + 14, safetyPoster.y + 56, safetyPoster.w - 28, 34, '#0f131c', '#334155');
           ctx.fillStyle = '#50C8C2';
-          ctx.font = 'bold 11px "Pixelify Sans", monospace';
-          ctx.fillText('CAP. 6', safetyPoster.x + safetyPoster.w / 2, safetyPoster.y + 77);
+          ctx.font = 'bold 13px "JetBrains Mono", monospace';
+          ctx.fillText('CAP. 6', safetyPoster.x + safetyPoster.w / 2, safetyPoster.y + 78, safetyPoster.w - 32);
           ctx.fillStyle = '#94a3b8';
-          ctx.font = 'bold 8px "JetBrains Mono", monospace';
-          ctx.fillText('-40m/-380m', safetyPoster.x + safetyPoster.w / 2, safetyPoster.y + 108);
-          ctx.fillText('LIBERDADE', safetyPoster.x + safetyPoster.w / 2, safetyPoster.y + 122);
+          ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
+          ctx.fillText('-40m/-380m', safetyPoster.x + safetyPoster.w / 2, safetyPoster.y + 108, safetyPoster.w - 10);
+          ctx.fillText('LIBERDADE', safetyPoster.x + safetyPoster.w / 2, safetyPoster.y + 122, safetyPoster.w - 10);
           pRect(ctx, safetyPoster.x + 14, safetyPoster.y + 132, safetyPoster.w - 28, 4, '#4ade80');
         }
       }
@@ -1475,19 +1474,19 @@ export const ElevatorScene: React.FC<ElevatorSceneProps> = ({
           : '#50C8C2';
 
       ctx.textAlign = 'left';
-      ctx.font = 'bold 24px "Pixelify Sans", monospace';
+      ctx.font = 'bold 24px "JetBrains Mono", monospace';
       ctx.fillStyle = curSpec.accent;
-      ctx.fillText(curSpec.code, dispX + 20, dispY + 40);
+      ctx.fillText(curSpec.code, dispX + 20, dispY + 41);
 
-      ctx.font = 'bold 11px "JetBrains Mono", monospace';
+      ctx.font = 'bold 12px "JetBrains Mono", monospace';
       ctx.fillStyle = '#FEF3C7';
-      ctx.fillText(curSpec.shortName.toUpperCase(), dispX + 66, dispY + 31);
-      ctx.font = 'bold 10px "JetBrains Mono", monospace';
+      ctx.fillText(curSpec.shortName.toUpperCase(), dispX + 68, dispY + 31);
+      ctx.font = 'bold 10.5px "JetBrains Mono", monospace';
       ctx.fillStyle = arrowColor;
-      ctx.fillText(arrowLabel, dispX + 66, dispY + 48);
+      ctx.fillText(arrowLabel, dispX + 68, dispY + 48);
 
       ctx.textAlign = 'right';
-      ctx.font = 'bold 18px "Pixelify Sans", monospace';
+      ctx.font = 'bold 19px "JetBrains Mono", monospace';
       ctx.fillStyle = '#50C8C2';
       ctx.fillText(`-${liveDepth}m`, dispX + dispW - 20, dispY + 36);
 

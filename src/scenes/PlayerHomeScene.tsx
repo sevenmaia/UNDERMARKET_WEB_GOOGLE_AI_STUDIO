@@ -23,6 +23,7 @@ import {
   stopRadioMusic,
 } from '../engine/sfx';
 import { deriveProfileFromPlayerAppearance, drawUnifiedCharacter } from '../engine/unifiedCharacter';
+import { syncHiDpiCanvas } from '../engine/canvasCrisp';
 
 export interface PlayerHomeSceneProps {
   money: number;
@@ -255,8 +256,7 @@ export const PlayerHomeScene: React.FC<PlayerHomeSceneProps> = ({
 
       const w = 1024;
       const h = 540;
-      canvas.width = w;
-      canvas.height = h;
+      syncHiDpiCanvas(canvas, ctx, w, h, canvas);
 
       // 1. VOID BACKGROUND & CONCRETE APARTMENT WALLS
       pRect(0, 0, w, h, '#12141a');
@@ -489,7 +489,7 @@ export const PlayerHomeScene: React.FC<PlayerHomeSceneProps> = ({
         // Music notes floating
         if (tick % 60 < 30) {
           ctx.fillStyle = '#50C8C2';
-          ctx.font = '10px "Pixelify Sans", monospace';
+          ctx.font = 'bold 12px "JetBrains Mono", monospace';
           ctx.fillText('♪', radX + 82, radY - 14 - (tick % 30) * 0.4);
         }
       }
@@ -591,7 +591,7 @@ export const PlayerHomeScene: React.FC<PlayerHomeSceneProps> = ({
       // Yellow Stencil "12" on door (Apartment 12 - Bloco B-04)
       pBox(doorX + 22, doorY + 36, 30, 20, '#1c1f26', '#141013');
       ctx.fillStyle = '#E29A3C';
-      ctx.font = 'bold 12px "Pixelify Sans", monospace';
+      ctx.font = 'bold 13px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.fillText('12', doorX + 37, doorY + 50);
 
@@ -672,7 +672,7 @@ export const PlayerHomeScene: React.FC<PlayerHomeSceneProps> = ({
           justifyContent: 'space-between',
           padding: '0 20px',
           zIndex: 910,
-          fontFamily: 'Pixelify Sans, monospace',
+          fontFamily: '"JetBrains Mono", monospace',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -770,9 +770,13 @@ export const PlayerHomeScene: React.FC<PlayerHomeSceneProps> = ({
         <canvas
           ref={canvasRef}
           style={{
+            width: 'min(100%, calc((100vh - 120px) * 1024 / 540))',
+            height: 'auto',
             maxWidth: '100%',
             maxHeight: '100%',
-            imageRendering: 'pixelated',
+            aspectRatio: '1024 / 540',
+            display: 'block',
+            imageRendering: 'auto',
             boxShadow: '0 0 50px rgba(0,0,0,0.8)',
           }}
         />
@@ -792,7 +796,7 @@ export const PlayerHomeScene: React.FC<PlayerHomeSceneProps> = ({
             padding: '6px 12px',
             borderRadius: 3,
             cursor: 'pointer',
-            fontFamily: 'Pixelify Sans, monospace',
+            fontFamily: '"JetBrains Mono", monospace',
             fontSize: 12,
             display: 'flex',
             alignItems: 'center',
@@ -818,7 +822,7 @@ export const PlayerHomeScene: React.FC<PlayerHomeSceneProps> = ({
             padding: '6px 12px',
             borderRadius: 3,
             cursor: 'pointer',
-            fontFamily: 'Pixelify Sans, monospace',
+            fontFamily: '"JetBrains Mono", monospace',
             fontSize: 12,
             display: 'flex',
             alignItems: 'center',
@@ -843,7 +847,7 @@ export const PlayerHomeScene: React.FC<PlayerHomeSceneProps> = ({
             padding: '6px 12px',
             borderRadius: 3,
             cursor: 'pointer',
-            fontFamily: 'Pixelify Sans, monospace',
+            fontFamily: '"JetBrains Mono", monospace',
             fontSize: 12,
             display: 'flex',
             alignItems: 'center',
@@ -868,7 +872,7 @@ export const PlayerHomeScene: React.FC<PlayerHomeSceneProps> = ({
             padding: '6px 12px',
             borderRadius: 3,
             cursor: 'pointer',
-            fontFamily: 'Pixelify Sans, monospace',
+            fontFamily: '"JetBrains Mono", monospace',
             fontSize: 12,
             display: 'flex',
             alignItems: 'center',
@@ -895,7 +899,7 @@ export const PlayerHomeScene: React.FC<PlayerHomeSceneProps> = ({
           justifyContent: 'space-between',
           padding: '0 24px',
           zIndex: 910,
-          fontFamily: 'Pixelify Sans, monospace',
+          fontFamily: '"JetBrains Mono", monospace',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

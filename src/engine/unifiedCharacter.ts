@@ -8,6 +8,7 @@ export type CharacterPose =
   | 'side_run'
   | 'side_tired'
   | 'seated_front'
+  | 'seated_back'
   | 'combat_guard'
   | 'combat_jab'
   | 'combat_hook'
@@ -60,6 +61,7 @@ export interface UnifiedSpriteSheet {
   sideRun: HTMLCanvasElement[];
   sideTired: HTMLCanvasElement[];
   seatedFront: HTMLCanvasElement[];
+  seatedBack: HTMLCanvasElement[];
   combatGuard: HTMLCanvasElement[];
   combatJab: HTMLCanvasElement[];
   combatHook: HTMLCanvasElement[];
@@ -667,6 +669,27 @@ function drawSeatedFrontFrame(ctx: CanvasRenderingContext2D, p: ResolvedProfile,
   px(ctx, 13, 42, 4, 2, '#1A1318');
 }
 
+function drawSeatedBackFrame(ctx: CanvasRenderingContext2D, p: ResolvedProfile, breathOff: number) {
+  ctx.save();
+  ctx.translate(0, 4 + breathOff);
+  drawBackFrame(ctx, p);
+  ctx.restore();
+  ctx.clearRect(0, 27, 24, 17);
+  // Coxas dobradas e pernas apoiadas no banco, vistas por trás.
+  px(ctx, 6, 27, 12, 8, OUTLINE);
+  px(ctx, 7, 28, 10, 6, p.pantsShadow);
+  px(ctx, 7, 35, 4, 5, OUTLINE);
+  px(ctx, 13, 35, 4, 5, OUTLINE);
+  px(ctx, 8, 35, 3, 4, p.pantsShadow);
+  px(ctx, 13, 35, 3, 4, p.pantsShadow);
+  px(ctx, 7, 39, 4, 5, OUTLINE);
+  px(ctx, 13, 39, 4, 5, OUTLINE);
+  px(ctx, 8, 39, 3, 1, DEFAULT_BOOT_TRIM);
+  px(ctx, 13, 39, 3, 1, DEFAULT_BOOT_TRIM);
+  px(ctx, 8, 40, 3, 2, p.boot);
+  px(ctx, 13, 40, 3, 2, p.boot);
+}
+
 function drawCombatPoseFrame(
   ctx: CanvasRenderingContext2D,
   p: ResolvedProfile,
@@ -865,6 +888,11 @@ export function getUnifiedSpriteSheet(profile: UnifiedCharacterProfile): Unified
   const sf1 = createFrameCanvas();
   drawSeatedFrontFrame(sf1.ctx, p, 1);
 
+  const sb0 = createFrameCanvas();
+  drawSeatedBackFrame(sb0.ctx, p, 0);
+  const sb1 = createFrameCanvas();
+  drawSeatedBackFrame(sb1.ctx, p, 1);
+
   const cg0 = createFrameCanvas();
   drawCombatPoseFrame(cg0.ctx, p, 'guard', 0);
   const cg1 = createFrameCanvas();
@@ -897,6 +925,7 @@ export function getUnifiedSpriteSheet(profile: UnifiedCharacterProfile): Unified
     : [sr0.canvas, sr1.canvas, sr2.canvas, sr3.canvas];
   const sideTired = p.silhouetteOnly ? [silS, silS] : [st0.canvas, st1.canvas];
   const seatedFront = p.silhouetteOnly ? [silF, silF] : [sf0.canvas, sf1.canvas];
+  const seatedBack = p.silhouetteOnly ? [silF, silF] : [sb0.canvas, sb1.canvas];
   const combatGuard = p.silhouetteOnly ? [silS, silS] : [cg0.canvas, cg1.canvas];
   const combatJab = p.silhouetteOnly ? [silS] : [cjab.canvas];
   const combatHook = p.silhouetteOnly ? [silS] : [chook.canvas];
@@ -914,6 +943,7 @@ export function getUnifiedSpriteSheet(profile: UnifiedCharacterProfile): Unified
     sideRun,
     sideTired,
     seatedFront,
+    seatedBack,
     combatGuard,
     combatJab,
     combatHook,
@@ -956,6 +986,7 @@ export function drawUnifiedCharacter(
     side_run: sheet.sideRun,
     side_tired: sheet.sideTired,
     seated_front: sheet.seatedFront,
+    seated_back: sheet.seatedBack,
     combat_guard: sheet.combatGuard,
     combat_jab: sheet.combatJab,
     combat_hook: sheet.combatHook,

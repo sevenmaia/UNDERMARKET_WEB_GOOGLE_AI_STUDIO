@@ -11,6 +11,7 @@ import {
   Info,
 } from 'lucide-react';
 import { playDoorEnter, playErrorBuzz, playTrainPassAudio } from '../engine/sfx';
+import { syncHiDpiCanvas } from '../engine/canvasCrisp';
 import {
   deriveProfileFromPlayerAppearance,
   drawUnifiedCharacter,
@@ -738,10 +739,7 @@ export const TrainCarriageScene: React.FC<TrainCarriageSceneProps> = ({
 
       const W = logicalWidthRef.current;
       const H = LOGICAL_H;
-      if (canvas.width !== W || canvas.height !== H) {
-        canvas.width = W;
-        canvas.height = H;
-      }
+      syncHiDpiCanvas(canvas, ctx, W, H, vp ?? canvas);
 
       const cxOff = snap((W - 1024) / 2);
       const gangwayW = W >= 1180 ? 96 : Math.max(60, snap((W - 900) / 2));
@@ -1118,7 +1116,7 @@ export const TrainCarriageScene: React.FC<TrainCarriageSceneProps> = ({
       pRect(ctx, mapBoxX + 88, mapBoxY + 18, 4, 4, '#FEF3C7');
       pBox(ctx, mapBoxX + mapBoxW - 26, mapBoxY + 8, 20, 26, '#2a2436', '#141013');
       ctx.fillStyle = '#E8D7B6';
-      ctx.font = 'bold 13px "Pixelify Sans", monospace';
+      ctx.font = 'bold 13px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.fillText('M', mapBoxX + mapBoxW - 16, mapBoxY + 26);
 
@@ -1235,10 +1233,10 @@ export const TrainCarriageScene: React.FC<TrainCarriageSceneProps> = ({
       pRect(ctx, postX + 28, postY + 26, 8, 20, '#141013');
       pRect(ctx, postX + 6, postY + 46, postW - 12, 22, '#1c1624');
       ctx.fillStyle = '#E8D7B6';
-      ctx.font = 'bold 6px "JetBrains Mono", monospace';
+      ctx.font = 'bold 7.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('NOVA', postX + postW / 2, postY + 55);
-      ctx.fillText('LIBERDADE', postX + postW / 2, postY + 63);
+      ctx.fillText('NOVA', postX + postW / 2, postY + 55, postW - 10);
+      ctx.fillText('LIBERDADE', postX + postW / 2, postY + 63, postW - 10);
 
       pStepLine(ctx, 622 + cxOff, 396, 646 + cxOff, 388, 2, '#585068');
       pStepLine(ctx, 626 + cxOff, 404, 650 + cxOff, 396, 2, '#585068');
@@ -1410,15 +1408,15 @@ export const TrainCarriageScene: React.FC<TrainCarriageSceneProps> = ({
         pBox(ctx, badgeX, badgeY, badgeW, 26, '#4b4459', '#141013', '#645c75');
         pBox(ctx, badgeX + 4, badgeY + 4, badgeW - 8, 18, '#141820', '#141013');
 
-        ctx.font = 'bold 9px "JetBrains Mono", monospace';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         if (hasAdjacentCar) {
           ctx.fillStyle = isHovered ? '#FEF3C7' : '#50C8C2';
           const label = isLeft ? `◄ VAG 0${targetCarNum}` : `VAG 0${targetCarNum} ►`;
-          ctx.fillText(label, badgeX + badgeW / 2, badgeY + 16);
+          ctx.fillText(label, badgeX + badgeW / 2, badgeY + 16, badgeW - 6);
         } else {
           ctx.fillStyle = '#E29A3C';
-          ctx.fillText(isLeft ? 'CABINE' : 'CAUDA', badgeX + badgeW / 2, badgeY + 16);
+          ctx.fillText(isLeft ? 'CABINE' : 'CAUDA', badgeX + badgeW / 2, badgeY + 16, badgeW - 6);
         }
 
         // 4. HEAVY SLIDING INTER-CAR GANGWAY DOOR ("PORTA DE TROCA DE VAGÃO")
@@ -1819,9 +1817,9 @@ export const TrainCarriageScene: React.FC<TrainCarriageSceneProps> = ({
         pRect(ctx, crateX + 26, 304, 8, 94, '#E29A3C');
         pRect(ctx, crateX + 54, 340, 8, 58, '#E29A3C');
         ctx.fillStyle = '#FEF3C7';
-        ctx.font = 'bold 9px "JetBrains Mono", monospace';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('DOCA-01', crateX + 43, 372);
+        ctx.fillText('DOCA-01', crateX + 43, 372, 74);
       } else if (curCar === 3) {
         // Vagão 03 Maintenance Tool Chests & Cable Spool near Right Main Bench
         const spoolX = 842 + cxOff;
@@ -1998,8 +1996,8 @@ export const TrainCarriageScene: React.FC<TrainCarriageSceneProps> = ({
     if (!canvas) return null;
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
-    const W = canvas.width;
-    const H = canvas.height;
+    const W = logicalWidthRef.current;
+    const H = LOGICAL_H;
     const x = (e.clientX - rect.left) * (W / rect.width);
     const y = (e.clientY - rect.top) * (H / rect.height);
     const cxOff = snap((W - 1024) / 2);

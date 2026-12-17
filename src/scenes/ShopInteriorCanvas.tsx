@@ -342,7 +342,7 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
       const logicalH = Math.max(270, Math.round(rect.height / safeScale));
       const canvas = canvasRef.current;
       if (canvas) {
-        const density = Math.min(window.devicePixelRatio || 1, 2);
+        const density = Math.min(window.devicePixelRatio || 1, 2.5);
         const nextW = Math.max(logicalW, Math.round(rect.width * density));
         const nextH = Math.max(logicalH, Math.round(rect.height * density));
         if (canvas.width !== nextW || canvas.height !== nextH) {
@@ -2417,7 +2417,7 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
         style={{
           width: '100%',
           height: '100%',
-          imageRendering: 'pixelated',
+          imageRendering: 'auto',
           display: 'block',
           outline: 'none',
           userSelect: 'none',
@@ -2453,10 +2453,10 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontFamily: '"Pixelify Sans", monospace',
-                fontSize: cleanSign.length > 20 ? 'clamp(10px, 1.08vw, 14px)' : 'clamp(12px, 1.32vw, 17px)',
-                fontWeight: 700,
-                letterSpacing: '0.05em',
+                fontFamily: '"JetBrains Mono", monospace',
+                fontSize: cleanSign.length > 20 ? 'clamp(9.5px, 1.0vw, 13px)' : 'clamp(11px, 1.24vw, 16px)',
+                fontWeight: 800,
+                letterSpacing: '0.07em',
                 color: '#F2E5C6',
                 textShadow: '0 1px 0 #17131E, 0 0 8px rgba(226, 154, 60, 0.25)',
                 whiteSpace: 'nowrap',
@@ -2545,8 +2545,8 @@ export const ShopInteriorCanvas: React.FC<ShopInteriorCanvasProps> = ({
               background: 'linear-gradient(180deg, #2E2218 0%, #1A1310 100%)',
               border: '2px solid #E29A3C',
               color: '#FFD078',
-              fontFamily: '"Pixelify Sans", monospace',
-              fontSize: 'clamp(8px, 0.72vw, 10px)',
+              fontFamily: '"JetBrains Mono", monospace',
+              fontSize: 'clamp(9.5px, 0.8vw, 11px)',
               fontWeight: 700,
               padding: '2px 8px',
               borderRadius: '3px',

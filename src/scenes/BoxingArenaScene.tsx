@@ -14,6 +14,7 @@ import {
   Trophy,
 } from 'lucide-react';
 import { playCoinChime, playDoorEnter } from '../engine/sfx';
+import { syncHiDpiCanvas } from '../engine/canvasCrisp';
 import {
   drawUnifiedCharacter,
   type CharacterPose,
@@ -1536,13 +1537,9 @@ export const BoxingArenaScene: React.FC<BoxingArenaSceneProps> = ({
 
       const W = 1024;
       const H = 576;
-      if (canvas.width !== W || canvas.height !== H) {
-        canvas.width = W;
-        canvas.height = H;
-      }
+      const hiDpi = syncHiDpiCanvas(canvas, ctx, W, H, canvas);
 
       ctx.save();
-      ctx.imageSmoothingEnabled = false;
       if (f.shakeTimer > 0) {
         const amp = Math.ceil((f.shakeTimer / 0.22) * 3);
         ctx.translate(snap((Math.random() - 0.5) * amp * 2), snap((Math.random() - 0.5) * amp * 2));
@@ -1854,10 +1851,10 @@ export const BoxingArenaScene: React.FC<BoxingArenaSceneProps> = ({
       pRect(ctx, 28, 24, 6, 18, '#8c342e');
       pRect(ctx, 96, 14, 10, 6, '#a8977e'); // water stain on fabric
       ctx.fillStyle = '#2b232e';
-      ctx.font = 'bold 13px "Pixelify Sans", monospace';
+      ctx.font = 'bold 12px "JetBrains Mono", monospace';
       ctx.textAlign = 'left';
-      ctx.fillText('NOVA', 44, 28);
-      ctx.fillText('LIBERDADE', 44, 41);
+      ctx.fillText('NOVA', 44, 28, 86);
+      ctx.fillText('LIBERDADE', 44, 41, 86);
       ctx.restore();
 
       // =======================================================================
@@ -1900,7 +1897,7 @@ export const BoxingArenaScene: React.FC<BoxingArenaSceneProps> = ({
       ctx.shadowColor = '#fb7185';
       ctx.shadowBlur = neonOn ? 8 : 0;
       ctx.fillStyle = neonOn ? '#fda4af' : '#5b2a33';
-      ctx.font = 'bold 9px "JetBrains Mono", monospace';
+      ctx.font = 'bold 10px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.fillText('BAR DO TIÃO', 78, barY + 11);
       ctx.restore();
@@ -2009,9 +2006,9 @@ export const BoxingArenaScene: React.FC<BoxingArenaSceneProps> = ({
         pRect(ctx, rb.x + 4, rb.y + 4, rb.w - 8, 14, '#2a1f2d');
         pRect(ctx, rb.x + 4, rb.y + 18, rb.w - 8, 2, '#E29A3C');
         ctx.fillStyle = '#FEF3C7';
-        ctx.font = 'bold 8px "JetBrains Mono", monospace';
+        ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('TOP 12 · N-3', rb.x + rb.w / 2, rb.y + 14);
+        ctx.fillText('TOP 12 · N-3', rb.x + rb.w / 2, rb.y + 14, rb.w - 8);
         // Row #1 (Champion) highlighted in gold
         pRect(ctx, rb.x + 6, rb.y + 22, rb.w - 12, 8, 'rgba(245, 158, 11, 0.28)');
         pRect(ctx, rb.x + 8, rb.y + 24, 6, 4, '#F59E0B'); // gold crown/rank 1
@@ -2099,7 +2096,7 @@ export const BoxingArenaScene: React.FC<BoxingArenaSceneProps> = ({
       pRect(ctx, 470, 300, 2, 2, '#4a1d2a');
       pBox(ctx, ringLeftBot, matBotY, ringRightBot - ringLeftBot, apronBotY - matBotY, '#22304d', OUT, '#3b5482', '#141c2e');
       ctx.fillStyle = '#31466e';
-      ctx.font = 'bold 14px "Pixelify Sans", monospace';
+      ctx.font = 'bold 13px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.fillText('ARENA UNDERMARKET  ·  N-3', 539, 368);
       for (let i = 0; i < 14; i++) {
@@ -2509,7 +2506,7 @@ export const BoxingArenaScene: React.FC<BoxingArenaSceneProps> = ({
       // 12. IN-WORLD SPEECH BUBBLES, ROUND CARD BANNER & VISUAL ARCADE HUD
       // =======================================================================
       // Reset any screen shake before drawing crisp bubbles & HUD overlays
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.setTransform(hiDpi.scaleX, 0, 0, hiDpi.scaleY, 0, 0);
 
       // In-world speech bubbles over Bar, Seu Joaquim, Referee & Crowd (NEVER center screen!)
       for (const b of f.bubbles) {
@@ -2625,7 +2622,7 @@ export const BoxingArenaScene: React.FC<BoxingArenaSceneProps> = ({
           pRect(ctx, leftBarX + 2, stY + 2, stFillW, stH - 4, stamColor);
           pRect(ctx, leftBarX + 2, stY + 2, stFillW, 2, '#FEF3C7');
         }
-        ctx.font = 'bold 9px "JetBrains Mono", monospace';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'left';
         ctx.fillStyle = '#0d0a14';
         ctx.fillText(
@@ -2634,10 +2631,10 @@ export const BoxingArenaScene: React.FC<BoxingArenaSceneProps> = ({
           stY + 8
         );
       } else if (activeBet === 'red') {
-        ctx.font = 'bold 9px "JetBrains Mono", monospace';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'left';
         ctx.fillStyle = '#F59E0B';
-        ctx.fillText(`★ SUA APOSTA ATIVA: CR$ ${betAmount}`, leftBarX, hpBarY + hpBarH + 10);
+        ctx.fillText(`★ SUA APOSTA ATIVA: CR$ ${betAmount}`, leftBarX, hpBarY + hpBarH + 11);
       }
 
       // CENTER: Round & Countdown Clock Box
@@ -2648,7 +2645,7 @@ export const BoxingArenaScene: React.FC<BoxingArenaSceneProps> = ({
       ctx.font = 'bold 10px "JetBrains Mono", monospace';
       ctx.fillStyle = '#E29A3C';
       ctx.fillText(`ROUND ${stateRef.current.round}/3`, W / 2, 16);
-      ctx.font = 'bold 18px "Pixelify Sans", monospace';
+      ctx.font = 'bold 18px "JetBrains Mono", monospace';
       ctx.fillStyle = roundTimer <= 10 ? '#EF4444' : '#FEF3C7';
       ctx.fillText(`${String(roundTimer).padStart(2, '0')}s`, W / 2, 35);
 
@@ -2671,23 +2668,23 @@ export const BoxingArenaScene: React.FC<BoxingArenaSceneProps> = ({
       }
 
       if (!isFighting && activeBet === 'blue') {
-        ctx.font = 'bold 9px "JetBrains Mono", monospace';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'right';
         ctx.fillStyle = '#50C8C2';
-        ctx.fillText(`★ SUA APOSTA ATIVA: CR$ ${betAmount}`, rightBarX + barW, hpBarY + hpBarH + 10);
+        ctx.fillText(`★ SUA APOSTA ATIVA: CR$ ${betAmount}`, rightBarX + barW, hpBarY + hpBarH + 11);
       } else if (isFighting) {
-        ctx.font = 'bold 9px "JetBrains Mono", monospace';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'right';
         ctx.fillStyle = '#94a3b8';
         ctx.fillText('M1: ATACAR · M2: DEFENDER · A/D: MOVER', rightBarX + barW, hpBarY + hpBarH + 11);
       } else {
-        ctx.font = 'bold 9px "JetBrains Mono", monospace';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'right';
         ctx.fillStyle = '#94a3b8';
         ctx.fillText(
           `CARD DIA ${day} · LUTA ${stateRef.current.boutNumber}/${DAILY_BOUT_LIMIT}`,
           rightBarX + barW,
-          hpBarY + hpBarH + 10
+          hpBarY + hpBarH + 11
         );
       }
       }

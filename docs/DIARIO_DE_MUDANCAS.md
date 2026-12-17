@@ -1,5 +1,359 @@
 # Diário de Mudanças & Rastreio de Bugs — UNDERMARKET
 
+## [2026-12-17 00:26] — Superfície V2 (+31 → 148), Deploy Studio na Vercel & Sync GitHub
+- **Pedido:** Integrar `undermarket_superficie_v2.zip` na Biblioteca, fazer o deploy do Studio, organizar e subir tudo no GitHub atualizando o diário com economia de tokens.
+- **Mudança:**
+  - Extraído `surfaceBuildings.js` para [`src/engine/proceduralBuildings/`](src/engine/proceduralBuildings/index.ts) + [`surfaceBuildings.d.ts`](src/engine/proceduralBuildings/surfaceBuildings.d.ts), expandindo `core.d.ts` e `index.ts` com as 7 animações da Superfície (`wheel`, `scan`, `beacon`, `level`, `gateSteel`, `shutter`, `lift`) → **148 estruturas/fachadas modulares (`D01`–`D07` + `SUP`)** além dos **36 veículos/armas** (`#/codigo/veiculos-armas`) e **13 props urbanos interativos** (`#/codigo/sprites`).
+  - Atualizados [`src/library/CodeFacadesAndWorldsPage.tsx`](src/library/CodeFacadesAndWorldsPage.tsx) (`Superfície V2` e filtro `SUP`) e [`src/library/libraryCatalog.ts`](src/library/libraryCatalog.ts) (`code-fachadas` = `154`).
+  - Executado deploy de produção do Studio (`dist-library/`) na Vercel (`dpl_21YyTwU36fDEbggSWFZTwAHjcpCd`, status `READY` em `https://undermarket-studio-criacao.vercel.app`, `PROD_HTTP=200`) e sincronizado repositório completo com `origin/main`.
+- **Arquivos:** `src/engine/proceduralBuildings/surfaceBuildings.js`, `src/engine/proceduralBuildings/surfaceBuildings.d.ts`, `src/engine/proceduralBuildings/core.d.ts`, `src/engine/proceduralBuildings/lot1Buildings.d.ts`, `src/engine/proceduralBuildings/index.ts`, `src/library/CodeFacadesAndWorldsPage.tsx`, `src/library/libraryCatalog.ts`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Validação:** `cmd /c "npx tsc --noEmit && npm run build:studio && npm run build"` com 0 erros (`dist/biblioteca.html=False`, `dist/referencias=False`, `dist-library/biblioteca.html=True`, `dist-library/index.html=True`), `http://localhost:3002/biblioteca.html` HTTP `200`, produção `https://undermarket-studio-criacao.vercel.app` HTTP `200`.
+
+## [2026-12-17 00:01] — Favelas, Habitações, Infra, Circulação, Ferrovias (+59 → 117) + Veículos & Armas (36)
+- **Pedido:** Auditar e integrar os 7 pacotes únicos recém-enviados (`undermarket_habitacoes.zip`, `undermarket_favela_v1_1.zip`, `undermarket_infraestrutura.zip`, `undermarket_circulacao.zip`, `undermarket_ferrovias.zip`, `undermarket_objetos_v1_1.zip`, `undermarket_armas_v2_1_(1).zip` + `undermarket_armas_v2_1_danos.csv`), descartando `undermarket_favela_v1_1_(1).zip` por ser duplicata SHA-256 idêntica.
+- **Mudança:**
+  - Extraídos os módulos `.js` para [`src/engine/proceduralBuildings/`](src/engine/proceduralBuildings/index.ts) (`housingBuildings.js`, `favelaBuildings.js`, `infraBuildings.js`, `circulationBuildings.js`, `railBuildings.js`) com `.d.ts` irmãos e suporte às novas animações (`slidingGate`, `liftDeck`, `railSignal`, `fan guard`) em [`index.ts`](src/engine/proceduralBuildings/index.ts), subindo para **117 estruturas modulares (`D01`–`D07`)**.
+  - Criado o motor [`src/engine/proceduralObjects/`](src/engine/proceduralObjects/index.ts) (`vehiclesObjects.js`, `weaponsObjects.js`, `weaponsCombat.js`, `palette.js` + `.d.ts`) expondo **12 veículos/máquinas em até 4 vistas** (excluindo os 3 IDs de armas substituídos pela v2.1) e **24 armas com tabela de dano, cooldown, alcance, efeitos pixelados e status `stun`/`burn`**.
+  - Atualizada `#/codigo/fachadas` em [`src/library/CodeFacadesAndWorldsPage.tsx`](src/library/CodeFacadesAndWorldsPage.tsx) com os 13 lotes + filtro `D07`, criada a página dedicada `#/codigo/veiculos-armas` em [`src/library/CodeVehiclesWeaponsPage.tsx`](src/library/CodeVehiclesWeaponsPage.tsx) (estande de tiro/ataque interativo `[Espaço]` + garagem de veículos) e atualizados `src/library/LibraryApp.tsx` e `src/library/libraryCatalog.ts`.
+- **Arquivos:** `src/engine/proceduralBuildings/*`, `src/engine/proceduralObjects/*`, `src/library/CodeFacadesAndWorldsPage.tsx`, `src/library/CodeVehiclesWeaponsPage.tsx`, `src/library/LibraryApp.tsx`, `src/library/libraryCatalog.ts`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Validação:** `cmd /c "npx tsc --noEmit && npm run build:studio && npm run build"` + check `http://localhost:3002/biblioteca.html`.
+
+## [2026-12-16 21:44] — Integração Completa dos Lotes 1, 3, 4A, 4B, 6 e Expansão Produtiva (+42 Fachadas → 58 no Studio)
+- **Pedido:** Integrar todos os 6 novos pacotes únicos baixados do GPT (`undermarket_lote1.zip`, `undermarket_lote3_v1_3.zip`, `undermarket_lote4a.zip`, `undermarket_lote4b.zip`, `undermarket_lote6.zip`, `undermarket_expansao_produtiva.zip`) na Biblioteca e no motor procedural.
+- **Mudança:**
+  - Extraídos 6 módulos `.js` para [`src/engine/proceduralBuildings/`](src/engine/proceduralBuildings/) (`lot1Buildings.js`, `lot3Buildings.js`, `lot4aBuildings.js`, `lot4bBuildings.js`, `lot6Buildings.js`, `productiveBuildings.js`) com declarações `.d.ts` irmãs e expansão de `core.d.ts`.
+  - Atualizado [`src/engine/proceduralBuildings/index.ts`](src/engine/proceduralBuildings/index.ts) registrando **58 fachadas modulares (`1× → 2×`)** dos distritos **D01–D06**, mais suporte completo às novas animações (`punchBag`, `marqueeBulbs`, `terminalBlink`, `miniTrain` com vagão `106×31` cacheado, `liftCar` + `liftIndicators`, `waterBubbles`, `reelSpin`) e propriedade `alwaysOn` para iluminação independente durante Apagão (Cofre / Servidores).
+  - Atualizada a página [`src/library/CodeFacadesAndWorldsPage.tsx`](src/library/CodeFacadesAndWorldsPage.tsx) (`#/codigo/fachadas`) com filtros para os 8 lotes (`Lote 3`, `Lote 1`, `Lote 2`, `Lote 4A`, `Lote 4B`, `Lote 6`, `Expansão`, `Base V2`), distritos `D01`–`D06` e paginação leve (12 cards iniciais + expandir todos) mantendo fluidez a 60 FPS; `src/library/libraryCatalog.ts` atualizado (`count: 64`).
+- **Arquivos:** `src/engine/proceduralBuildings/*`, `src/library/CodeFacadesAndWorldsPage.tsx`, `src/library/libraryCatalog.ts`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Validação:** `cmd /c "npx tsc --noEmit && npm run build:studio && npm run build"` + conferência do Studio em `http://localhost:3002/biblioteca.html`.
+
+## [2026-12-16 19:16] — Catálogo Modular de Fachadas (Lote 2 + Base V2) Integrado no Studio
+- **Pedido:** Enviar lista ordenada de criação de fachadas para o GPT e integrar os pacotes aprovados direto na Biblioteca (`#/codigo/fachadas`), aplicando os refinos técnicos no motor do jogo.
+- **Mudança:**
+  - Extraídos os módulos puros de `undermarket_lote2.zip` (`palette.js`, `core.js`, `lot2-buildings.js`) e `undermarket_arte_v2.zip` (`v2Architecture.js`) para [`src/engine/proceduralBuildings/`](src/engine/proceduralBuildings/) com declarações estritas `.d.ts` (`palette.d.ts`, `core.d.ts`, `lot2Buildings.d.ts`, `v2Architecture.d.ts`).
+  - Criado runtime unificado [`src/engine/proceduralBuildings/index.ts`](src/engine/proceduralBuildings/index.ts) expondo as **16 fachadas modulares (`6 Lote 2 + 10 Base V2`)** com os refinos aplicados:
+    - **Halos sem recorte artificial:** `lightSlots` desenhados fora do `ctx.clip()` do prédio para derramar luz suavemente na calçada e vielas, enquanto animações estruturais (`fan`, `vapor`, `laundry`, `irrigation`, `growGlow`) seguem confinadas ao prédio.
+    - **Modo Apagão & Metadados Completos:** cache `1×` separado para `lights: true/false` e `getProceduralBuildingMeta()` sempre retornando `doorRects`, `signRects`, `lightSlots` e `motionSlots`.
+    - **Suporte a escala flexível & auditoria:** blit `2×`, `1×` (prédio inteiro) ou `fitScale` dos cards, overlay verde/ciano para aberturas (`doorRects`) e letreiros (`signRects`) HiDPI `JetBrains Mono`.
+  - Atualizada a página [`src/library/CodeFacadesAndWorldsPage.tsx`](src/library/CodeFacadesAndWorldsPage.tsx) (`#/codigo/fachadas`) com palco de rua jogável com o Davi real (`drawUnifiedCharacter` `24×44`), filtros por Lote (`Lote 2` / `Base V2` / `Todos`) e Distrito (`D02`/`D03`/`D04`/`D06`), Zoom `2×` vs `1×`, toggle Apagão, campo de placa global, leitura automática da porta sob o Davi e 16 cards individuais com placas editáveis e trecho copiável.
+  - Atualizados `src/library/libraryCatalog.ts` (`code-fachadas` para `count: 22`) e `src/library/library.css`.
+- **Arquivos:** `src/engine/proceduralBuildings/*`, `src/library/CodeFacadesAndWorldsPage.tsx`, `src/library/libraryCatalog.ts`, `src/library/library.css`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Validação:** `cmd /c "npx tsc --noEmit && npm run build:studio && npm run build"` + verificação do Studio em `http://localhost:3002/biblioteca.html`.
+
+## [2026-12-16 18:31] — Decorações Urbanas Interativas em Código (Postes, Árvores UV, Bancos & Equipamentos)
+- **Pedido:** Refinar em código os objetos de decoração urbana (postes, árvores sob cultivo subterrâneo, bancos e mobiliário) já preparados para interação real no jogo.
+- **Mudança:**
+  - Criado [`src/engine/streetPropsProcedural.ts`](src/engine/streetPropsProcedural.ts) com 13 props procedurais cacheados em buffer `1×` e renderizados em `2×` em **2 passagens (`drawStreetPropBack` → personagem → `drawStreetPropFront`)** para oclusão correta e cones de luz `lighter`:
+    - **Postes (`poste_duplo_praca`, `poste_industrial_rua`, `balizador_calcada`)** com disjuntor e alternância de iluminação (prontos para apagão).
+    - **Árvores & Cultivo Subterrâneo (`arvore_praca_uv`, `arvore_vaso_galeria`, `canteiro_hidroponico`)** com arco/haste UV, tubulação de irrigação, floreira com azulejo e gotas animadas ao acionar.
+    - **Bancos Sentáveis (`banco_madeira_praca`, `banco_metal_estacao`)** com `seatSlots[]` (`esq`/`dir`), pose `seated_front` e camada frontal de braços para oclusão natural sobre o personagem.
+    - **Equipamentos (`terminal_intranet`, `maquina_bebidas`, `lixeira_sucata`, `hidrante_pressao`, `placa_setor_dinamica`)** com partículas de interação, tampa articulada e placa vazia renderizada em HiDPI `JetBrains Mono`.
+  - Atualizada a aba **`Sprites & Props em Código`** em `src/library/CodeMotionSpritesNpcsPage.tsx` com a **Praça Interativa Jogável** (andar com `A/D`, interagir com `E` ou clique no Canvas, simular apagão, depurar hitboxes/assentos e editar letreiro da placa ao vivo) + cards individuais comparando cada prop com o Davi.
+  - Documentado o contrato na seção 6 do item técnico de [`docs/AGENT_GUIDE/PROMPT_GPT_ARTE_EM_CODIGO.md`](docs/AGENT_GUIDE/PROMPT_GPT_ARTE_EM_CODIGO.md) e atualizado `count` em `src/library/libraryCatalog.ts`.
+- **Arquivos:** `src/engine/streetPropsProcedural.ts`, `src/library/CodeMotionSpritesNpcsPage.tsx`, `src/library/libraryCatalog.ts`, `src/library/library.css`, `docs/AGENT_GUIDE/PROMPT_GPT_ARTE_EM_CODIGO.md`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Validação:** `cmd /c "npx tsc --noEmit && npm run build:studio && npm run build"` com 0 erros (`dist-library/biblioteca.html = True`, `dist/biblioteca.html = False`, `dist/referencias = False`); servidor local `http://localhost:3002/biblioteca.html` respondeu HTTP `200`.
+
+## [2026-12-16 17:47] — Prompt Mestre e Guia Visual em `.md` para GPT / Codex
+- **Pedido:** Organizar um prompt completo em `.md` com guia visual, tabela de cores, tamanhos e indicações para enviar ao GPT/Codex manter coerência nas criações em código.
+- **Mudança:** Criado [`docs/AGENT_GUIDE/PROMPT_GPT_ARTE_EM_CODIGO.md`](docs/AGENT_GUIDE/PROMPT_GPT_ARTE_EM_CODIGO.md) consolidando as regras de brasilidade subterrânea, paleta `#HEX` oficial (contorno, rocha, concreto, tijolo, reboco, azulejo, madeira, caixa d'água e acentos), tabela de tamanhos em `1×` offscreen e `2×` no mundo (`24×44` → `88 px`, portas `>= 48 px` em `1×`), contratos de cache offscreen + `ctx.clip()` + `signRects` para texto HiDPI + parallax tileável, indicações por distrito (`D01`–`D07`), rubrica de 10 pontos e template de pedido rápido.
+- **Arquivos:** `docs/AGENT_GUIDE/PROMPT_GPT_ARTE_EM_CODIGO.md`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Validação:** Verificado arquivo criado e executado `cmd /c "npx tsc --noEmit"` com 0 erros.
+
+## [2026-12-16 17:38] — Design System & Guia Visual em Código na Biblioteca (Fluxo Codex / GPT)
+- **Pedido:** Parar de gerar imagens e criar na Biblioteca um guia completo em código (Design System, fachadas, interiores, fundos/cenários, animações, sprites e NPCs) com prévia visual, blocos copiáveis, prompts e lista de melhorias para produzir novos assets com Codex/GPT mantendo coerência visual e permitindo auditoria.
+- **Mudança:**
+  - Criados [`src/library/codeDesignTokens.ts`](src/library/codeDesignTokens.ts) (paleta oficial em 6 grupos clicáveis, regras de escala `3px`/`2px`/`24×44`, kit de primitivas copiável, Prompt Mestre e rubrica de auditoria visual em 10 pontos) e [`src/library/codeArtRenderers.ts`](src/library/codeArtRenderers.ts) (renderizadores Canvas 2D 100% procedurais sem novas imagens).
+  - Criados [`src/library/CodeGuideShared.tsx`](src/library/CodeGuideShared.tsx) (`CopyActionButton`, `CrispShowcaseCanvas` com `syncHiDpiCanvas` e `CodeRecipePanel` com abas Código Real / Prompt Codex/GPT / O que Melhorar), [`src/library/CodeDesignSystemPage.tsx`](src/library/CodeDesignSystemPage.tsx), [`src/library/CodeFacadesAndWorldsPage.tsx`](src/library/CodeFacadesAndWorldsPage.tsx) e [`src/library/CodeMotionSpritesNpcsPage.tsx`](src/library/CodeMotionSpritesNpcsPage.tsx).
+  - Adicionado novo grupo **`Design System & Código (Codex / GPT)`** no topo de `src/library/libraryCatalog.ts`, rotas em `src/library/LibraryApp.tsx` (com `#/codigo/design-system` como entrada padrão) e estilos `.ds-*` em `src/library/library.css`.
+  - Documentado o padrão oficial em `docs/AGENT_GUIDE/DESIGN_SYSTEM_CODIGO.md`.
+- **Arquivos:** `src/library/codeDesignTokens.ts`, `src/library/codeArtRenderers.ts`, `src/library/CodeGuideShared.tsx`, `src/library/CodeDesignSystemPage.tsx`, `src/library/CodeFacadesAndWorldsPage.tsx`, `src/library/CodeMotionSpritesNpcsPage.tsx`, `src/library/libraryCatalog.ts`, `src/library/LibraryApp.tsx`, `src/library/library.css`, `docs/AGENT_GUIDE/DESIGN_SYSTEM_CODIGO.md`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Validação:** `cmd /c "npx tsc --noEmit && npm run build:studio && npm run build"` com 0 erros (`dist-library/biblioteca.html = True`, `dist/biblioteca.html = False`, `dist/referencias = False`); servidor local `http://localhost:3002/biblioteca.html` respondeu HTTP `200`.
+
+## [2026-12-16 17:16] — Textos nítidos em HiDPI e legibilidade em todas as cenas do jogo
+- **Pedido:** Corrigir textos borrados, serrilhados e ilegíveis em quase todas as cenas do jogo (como placas `D3 · COMÉRCIO (-150m)`, `CAP. 6` e botões de andar truncados no elevador).
+- **Mudança:**
+  - Criado `src/engine/canvasCrisp.ts` (`syncHiDpiCanvas`) para dimensionar o backing buffer dos `<canvas>` 2D à resolução física real da tela (`css * devicePixelRatio`, até `2.5x`) mantendo `ctx.imageSmoothingEnabled = false` para pixel art nítida e coordenadas lógicas preservadas via `ctx.setTransform(...)`.
+  - Removido `image-rendering: pixelated` / `crisp-edges` dos elementos `<canvas>` em `src/styles/styles.css` (`.um-canvas` e `.um-train-main-canvas`), `src/scenes/MenuBackgroundCanvas.tsx`, `src/scenes/District04Scene.tsx`, `src/scenes/PlayerHomeScene.tsx` e `src/scenes/ShopInteriorCanvas.tsx`, substituindo por `image-rendering: auto` para evitar serrilhado vetorial nos textos.
+  - Aplicado `syncHiDpiCanvas` em `ElevatorScene.tsx`, `TrainCarriageScene.tsx` (ajustando `getCanvasPointerCoords` para o tamanho lógico), `BoxingArenaScene.tsx` (preservando `hiDpi.scaleX`/`hiDpi.scaleY` no reset do screen shake), `District04Scene.tsx` e `PlayerHomeScene.tsx` (com `aspectRatio: '1024 / 540'` no CSS), além de ajuste de arredondamento e DPR `2.5x` em `src/engine/engine.js` e `src/scenes/ShopInteriorCanvas.tsx`.
+  - Substituídos rótulos pequenos/ambíguos em `Pixelify Sans` (ex.: onde `C` parecia `O`, `5` parecia `8` e `07` parecia `01`) e fontes `< 10px` por `JetBrains Mono` com tamanhos legíveis; ampliado o painel esquerdo `ANDARES D1–D7` em `ElevatorScene.tsx` removendo o corte `.slice(0, 6)` dos nomes dos distritos.
+- **Arquivos:** `src/engine/canvasCrisp.ts`, `src/styles/styles.css`, `src/scenes/MenuBackgroundCanvas.tsx`, `src/scenes/ElevatorScene.tsx`, `src/scenes/TrainCarriageScene.tsx`, `src/scenes/BoxingArenaScene.tsx`, `src/scenes/District04Scene.tsx`, `src/scenes/PlayerHomeScene.tsx`, `src/engine/engine.js`, `src/scenes/ShopInteriorCanvas.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Validação:** `cmd /c "npx tsc --noEmit && npm run build"` concluído com 0 erros (`dist/biblioteca.html = False`, `dist/referencias = False`); servidor local `http://localhost:3000/` respondeu HTTP `200`.
+
+## [2026-12-15 16:50] — Pose sentada voltada para o bartender e regras visíveis na Biblioteca
+- **Pedido:** Ao sentar no balcão, o personagem deve olhar para o bartender; guardar regras simples de interação na Biblioteca para evitar repetir o erro.
+- **Mudança:** `unifiedCharacter` recebeu a pose `seated_back`, preservando anatomia, roupa e escala do personagem-base. Os assentos do balcão e o cliente ali usam essa pose; os assentos da mesa mantêm `seated_front`. A definição de cada assento agora inclui direção/pose. A página do Bar Abrigo apresenta “Regras de interação para novas salas”; as mesmas regras foram registradas na direção artística oficial.
+- **Arquivos:** `src/engine/unifiedCharacter.ts`, `src/library/BarAbrigoStudioPage.tsx`, `docs/AGENT_GUIDE/DIRECAO_ARTISTICA_UNIFICADA.md`, este diário.
+- **Validação:** `cmd /c "npx tsc --noEmit && npm run build:studio && npm run build"` com 0 erros. Inspeção visual no estúdio local mostrou personagem e cliente do balcão de costas para a câmera, voltados ao bartender. Deploy `dpl_C6i6R6Fi9HsPVwdmHMfxrLoKecdh` READY em `https://undermarket-studio-criacao.vercel.app`.
+
+## [2026-12-15 16:42] — Bar Abrigo: balcão e bancos separados, móveis alinhados e assentos clicáveis
+- **Pedido:** Corrigir balcão com bancos embutidos, cliques sem interação e desnível visual entre bar e mesas; permitir sentar nos assentos visíveis.
+- **Mudança:** Criados `balcao_sem_bancos.png` e `banco_balcao.png` a partir da arte aprovada. O balcão, a mesa comunitária e seus bancos agora compartilham a mesma faixa visual do piso; a mesa dupla sobreposta foi retirada da composição. Quatro assentos livres têm posição e clique declarados, dois à mesa e dois no balcão; `E` senta no mais próximo, movimento/`E` levanta. O personagem usa `seated_front` e a ordem de desenho adequada a cada móvel. A regra de interação foi atualizada na direção artística oficial.
+- **Arquivos:** `public/sprites/interiores/bar_abrigo/balcao_sem_bancos.png`, `public/sprites/interiores/bar_abrigo/banco_balcao.png`, `src/library/BarAbrigoStudioPage.tsx`, `docs/AGENT_GUIDE/DIRECAO_ARTISTICA_UNIFICADA.md`, este diário.
+- **Validação:** `cmd /c "npx tsc --noEmit && npm run build:studio && npm run build"` com 0 erros. Estúdio local em `http://localhost:3005/biblioteca.html#/estudio/bar-abrigo`: inspeção visual de mesa/balcão alinhados e teste de clique nos dois tipos de assento. Deploy `dpl_5r9S3jURwVuVcxh5w38LH671SMtm` READY em `https://undermarket-studio-criacao.vercel.app`.
+
+## [2026-12-15 16:32] — Banco interativo no Bar Abrigo
+- **Pedido:** Fazer a arte interagir com a mecânica, como no simulador jogável de NPCs: sentar em uma cadeira real do cenário com visual coerente.
+- **Mudança:** O banco direito do sprite `mesa_dupla.png` ganhou posição de assento e distância de aproximação. `E`, clique no banco ou botão do estúdio sentam/levantam o personagem; caminhar também levanta. Sentado, ele usa `seated_front` e é desenhado antes do móvel para que tampo e banco façam a cobertura visual. Ocultar os móveis desfaz o assento. A regra de assentos interativos entrou na direção artística oficial.
+- **Arquivos:** `src/library/BarAbrigoStudioPage.tsx`, `docs/AGENT_GUIDE/DIRECAO_ARTISTICA_UNIFICADA.md`, este diário.
+- **Validação:** `cmd /c "npx tsc --noEmit && npm run build:studio && npm run build"` com 0 erros. No estúdio local, teste visual confirmou posição no banco e cobertura pelo móvel; tecla `E` levantou o personagem. Deploy `dpl_DXpqavxRdQuen3Pr4bXVt3PuLpCn` READY em `https://undermarket-studio-criacao.vercel.app`.
+
+## [2026-12-15 15:59] — Direção artística unificada e auditoria visual no Bar Abrigo
+- **Pedido:** Preservar a identidade artística aprovada em imagens, sprites e código; comparar personagens, comércio e cenários na composição real, com instruções persistentes para Codex e Gemini.
+- **Mudança:** Criada a fonte oficial `docs/AGENT_GUIDE/DIRECAO_ARTISTICA_UNIFICADA.md` com referências, regras, parâmetros observados e pendências verificadas. `AGENTS.md`, `GEMINI.md` e o guia de interiores apontam para ela. O Bar Abrigo recebeu comparação visual das referências de personagem e comércio no estúdio. A auditoria identificou pessoas pintadas nos JPGs de teatro/ópera/cinema, enquanto os NPCs controláveis usam `drawUnifiedCharacter`; esses elementos ainda exigem validação artística e separação futura em camadas.
+- **Arquivos:** `docs/AGENT_GUIDE/DIRECAO_ARTISTICA_UNIFICADA.md`, `AGENTS.md`, `GEMINI.md`, `docs/AGENT_GUIDE/GUIA_CODEX_INTERIORES_E_ESTUDIO.md`, `src/library/BarAbrigoStudioPage.tsx`, este diário.
+- **Validação:** `cmd /c "npx tsc --noEmit && npm run build:studio && npm run build"` concluído com 0 erros; estúdio local em `http://localhost:3003/biblioteca.html` respondeu HTTP 200; deploy de produção `dpl_39Wua7hsU7q6hvx1Ahk4TrskGd9A` READY em `https://undermarket-studio-criacao.vercel.app`. Aprovação artística pendente do usuário.
+
+## [2026-12-13 21:55] — Centro Cultural D04 Interativo (Pátio Foyer + 3 Auditórios com Personagem de Costas)
+- **Responsável:** Coordenador / Antigravity
+- **Pedido:** Montar na Biblioteca o Pátio Interno com as 3 salas aprovadas (Teatro, Ópera e Cine 16mm) reutilizando o mesmo auditório base com variações e garantindo que o personagem olhe de costas para o palco enquanto assiste.
+- **O que foi mudado:**
+  - `public/sprites/interiores/centro_cultural/`: salvas as 4 artes 16-bit (`1344×756`, proporção `16:9` nativa): `patio_foyer.jpg`, `sala_opera.jpg`, `sala_teatro.jpg` e `sala_cine16mm.jpg`.
+  - `src/library/libraryCatalog.ts`: cadastradas as 4 cenas em `SALAS_INDEPENDENTES` (disponíveis na galeria e no `+ Acervo UNDERMARKET` do Montador de Cenas) e atualizado o item `studio-teatro-baixa`.
+  - `src/library/TheaterStudioPage.tsx`: reescrita completa da página `#/estudio/teatro-da-baixa` com transição entre **Pátio Interno (`foyer`)** (tapete caminhável `A/D`, placas dinâmicas em código `TEATRO` / `ÓPERA` / `CINE 16MM` nas molduras vazias, clique ou `[E]` na porta para entrar, 3 NPCs clicáveis com diálogo: **Dona Helena**, **Clara** e **Seu Augusto**) e os **3 Auditórios (`teatro`, `opera`, `cine16mm`)** (desenho proporcional sem esticar com pan parallax suave, notas/cintilação de tochas/tremulação de película 16mm por sala, cortinas animadas `[C]`, luzes `[L]`, aplausos `[E]`, música procedural e protagonista sempre usando `back_idle` quando parado ou sentado `[S]` para assistir voltado para o palco).
+- **Arquivos afetados:** `public/sprites/interiores/centro_cultural/*`, `src/library/TheaterStudioPage.tsx`, `src/library/libraryCatalog.ts`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build` (`dist/` com `1619` módulos, livre de `referencias/` e `biblioteca.html`), `npm run build:studio` (`dist-library/` com `1596` módulos e `sala_opera.jpg` presente), HTTP `200` em `http://localhost:3002/` e deploy `READY` em `https://undermarket-studio-criacao.vercel.app` concluídos com saída `0`.
+
+## [2026-12-13 21:40] — Artes Conceituais do Centro Cultural D04 (Pátio Foyer + Auditório em 3 Variações)
+- **Responsável:** Coordenador / Antigravity
+- **Pedido:** Criar primeiro em imagem um Pátio Interno com 3 salas (Ópera, Teatro e Cine 16mm) reutilizando o mesmo auditório base com variações no palco e corrigindo a visão da plateia para olhar de costas rumo ao palco recuado.
+- **O que foi mudado:**
+  - `public/referencias/centro_cultural/`: salvas as 4 artes conceituais 16-bit (`patio_cultural_foyer.jpg` com bilheteria, café e 3 portas de placas vazias; `sala_auditorio_opera.jpg` com palco recuado, orquestra e plateia estritamente de costas; `sala_auditorio_teatro.jpg` e `sala_auditorio_cine16mm.jpg` mantendo exatamente o mesmo auditório e alterando apenas o palco e a luz).
+  - Artifact visual `centro_cultural_conceitos.md` gerado para aprovação do usuário antes de alterar qualquer código de cena.
+- **Arquivos afetados:** `public/referencias/centro_cultural/patio_cultural_foyer.jpg`, `sala_auditorio_opera.jpg`, `sala_auditorio_teatro.jpg`, `sala_auditorio_cine16mm.jpg`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** Inspeção visual via `read_file` nas 4 imagens confirmou 100% de consistência arquitetônica, zero texto embutido, zero céu aberto externo e plateia voltada exclusivamente para o palco; nenhum arquivo `.ts`/`.tsx`/`.css` foi modificado nesta etapa.
+
+## [2026-12-13 21:25] — Cine & Teatro da Baixa (D04) em Ângulo Lateral Parallax (`#/estudio/teatro-da-baixa`)
+- **Responsável:** Coordenador / Antigravity
+- **Pedido:** Criar cena do Cine & Teatro na Biblioteca inspirada na interação da Arena de Boxe combinada ao ângulo lateral parallax com palco recuado, cortinas vermelhas e orquestra da referência enviada.
+- **O que foi mudado:**
+  - `src/library/theaterAudio.ts`: sintetizador procedural Web Audio com temas dedicados para `orquestra`, `acustico`, `cinema16mm` e `peca`, além de SFX de aplausos (`playApplauseSfx`) e cortinas (`playCurtainSfx`).
+  - `src/library/TheaterStudioPage.tsx`: construída cena Canvas 2D `960×540` (proporção exata `16:9` via `.sb-canvas`) com 5 camadas de parallax lateral (teto subterrâneo + refletores, palco recuado clássico com colunas e holofote pixelado, cortinas de veludo carmesim animadas `[C]`, fileira traseira de poltronas com plateia reativa, corredor caminhável `A`/`D` + `Shift` com opção de sentar `[S]` e fileira de primeiro plano). Inclui 4 atrações animadas (`1` Orquestra da Baixa com maestro/tímpanos/violoncelos/violinos/metais, `2` Sons da Baixa Trio Acústico, `3` Cinema 16mm com rolo antigo projetado na tela e `4` Peça Teatral "Crônicas do Subsolo") e 3 NPCs clicáveis com diálogo (**Clara**, **Seu Augusto** e **Dona Helena**).
+  - `src/library/libraryCatalog.ts`, `src/library/LibraryApp.tsx`, `src/library/library.css`: registrada a página `studio-teatro-baixa` em **Estúdio · Laboratórios ao Vivo** e estilização `.th-*`.
+- **Arquivos afetados:** `src/library/theaterAudio.ts`, `src/library/TheaterStudioPage.tsx`, `src/library/libraryCatalog.ts`, `src/library/LibraryApp.tsx`, `src/library/library.css`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build` (`dist/` com `1619` módulos, livre de `referencias/` e `biblioteca.html`), `npm run build:studio` (`dist-library/` com `1596` módulos), HTTP `200` em `http://localhost:3002/` e deploy `READY` em `https://undermarket-studio-criacao.vercel.app` concluídos com código `0`.
+
+## [2026-12-13 21:08] — Correção de Proporção (`aspect-ratio`) e Barra de Status no Montador de Cenas
+- **Responsável:** Coordenador / Antigravity
+- **Pedido:** Corrigir cenário/personagem visualmente espremidos no Montador de Cenas.
+- **O que foi mudado:**
+  - `src/library/library.css` e `src/library/SceneBuilderLabPage.tsx`: criada a classe `.sb-canvas` sem o `aspect-ratio: 960 / 420` fixo herdado de `.pg-canvas`, aplicando `aspectRatio: "${viewW} / ${viewH}"` dinâmico (`4:3` em Top-Down `800×600` e `16:9` em Parallax `960×540`); movido o `.pg-hud-overlay` para `.sb-status-bar` acima do palco e adicionado fundo escuro no rótulo da camada selecionada no Canvas para evitar cortes e sobreposição.
+- **Arquivos afetados:** `src/library/SceneBuilderLabPage.tsx`, `src/library/library.css`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build` (`dist/` limpo), `npm run build:studio` (`dist-library/`), HTTP `200` em `http://localhost:3002/` e deploy `READY` em `https://undermarket-studio-criacao.vercel.app` concluídos com saída `0`.
+
+## [2026-12-13 20:51] — Montador Interativo de Cenas (Parallax, Top-Down 3/4, Camadas & Colisões)
+- **Responsável:** Coordenador / Antigravity
+- **Pedido:** Criar uma seção na Biblioteca/Estúdio para montar cenas a partir de imagens base e elementos gerados no GPT (ou do acervo), suportando rua parallax, interior parallax e interior top-down com organização de camadas e desenho de linhas/áreas onde o personagem anda e não anda.
+- **O que foi mudado:**
+  - `src/library/sceneBuilderTypes.ts`: definidos modelos de dados (`SceneProjectData`, `SceneLayerItem`, `WalkLine`, `WalkArea`, `BlockZone`), solucionadores puros de colisão/movimento (`resolveSideScrollStep` com pisos, rampas e bloqueios; `resolveTopDownMove` com zonas caminháveis, bloqueios e deslize em paredes), 3 templates prontos (`Rua Parallax`, `Top-Down 3/4`, `Cena em Branco`), persistência segura em `localStorage` e export/import JSON.
+  - `src/library/SceneBuilderLabPage.tsx`: criado editor visual Canvas 2D completo na rota `#/estudio/montador-de-cenas` com upload múltiplo e Drag & Drop direto do PC, gaveta de inserção rápida do acervo UNDERMARKET (`Fundos`, `Fachadas`, `Rua`, `Box 07`), arraste e redimensionamento proporcional (`drawW = Math.round(height * (naturalWidth / naturalHeight))`), controle de plano/parallax X/Y-Sorting/opacidade/espelhamento/Tile X, desenho interativo de linhas verdes (`[G]` + `Shift` para linha reta) e áreas bloqueadas vermelhas (`[B]`), Spawn (`[P]`), desfazer (`Ctrl+Z`) e alternância instantânea para teste jogável com qualquer NPC do catálogo (`[Tab]` + `WASD`/`Setas`/`Shift`).
+  - `src/library/libraryCatalog.ts`, `src/library/LibraryApp.tsx`, `src/library/library.css`: integrada a página `studio-scene-builder` no grupo **Estúdio · Laboratórios ao Vivo** e estilização responsiva `.sb-*`.
+- **Arquivos afetados:** `src/library/sceneBuilderTypes.ts`, `src/library/SceneBuilderLabPage.tsx`, `src/library/libraryCatalog.ts`, `src/library/LibraryApp.tsx`, `src/library/library.css`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build` (`dist/` com `1619` módulos e livre de `referencias/` e `biblioteca.html`), `npm run build:studio` (`dist-library/` com `1594` módulos), HTTP `200` em `http://localhost:3002/` e deploy `READY` em `https://undermarket-studio-criacao.vercel.app` concluídos com saída `0`.
+
+## [2026-12-13 20:29] — Bar Abrigo D04 construído em camadas no Estúdio
+- **Responsável:** Codex
+- **Pedido:** Criar um comércio inspirado no Bar Abrigo da referência, mantendo os NPCs do jogo e separando a sala dos móveis para organizar a composição.
+- **O que foi mudado:** Criada sala lateral vazia em `sala_vazia.jpg`; balcão, equipamentos, jukebox, prateleiras e duas mesas em PNGs transparentes separados. Nova página do Estúdio compõe as peças por coordenadas, desenha o letreiro e a luz em código e usa `drawUnifiedCharacter` para os NPCs. Botões permitem ocultar móveis/NPCs e ligar/desligar luzes. Sala vazia cadastrada na galeria. O protótipo descartado do mercado foi removido antes da publicação.
+- **Arquivos afetados:** `public/sprites/interiores/bar_abrigo/*`, `src/library/BarAbrigoStudioPage.tsx`, `src/library/LibraryApp.tsx`, `src/library/libraryCatalog.ts`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** Composição e alternância de móveis conferidas visualmente no Estúdio local; `npx tsc --noEmit`, `npm run build:studio` e `npm run build` concluídos com código 0.
+- **Commit / Deploy:** Sem commit; deploy de produção concluído em `https://undermarket-studio-criacao.vercel.app` (`dpl_BBtvs1vdr9vz44ui4AyLWcct8c3x`).
+
+## [2026-12-13 20:14] — Acervo de Inspiração Visual na Biblioteca (`public/referencias/inspiracao/` + 2 Páginas Novas)
+- **Responsável:** Coordenador / Antigravity
+- **Pedido:** Reunir os 35 elementos de cenas, fachadas, interiores e referências de `C:\Users\soare\Downloads\Nova pasta` dentro da Biblioteca para inspiração.
+- **O que foi mudado:**
+  - `public/referencias/inspiracao/`: copiados os `29` arquivos únicos novos (`23` JPGs e `6` GIFs animados) com nomes normalizados em ASCII, deduplicando os `6` arquivos já existentes e elevando a pasta para `36` itens (`ref_topdown_comodos_conectados.gif` passou a variante animada do item já existente).
+  - `src/library/libraryCatalog.ts` e `src/library/LibraryApp.tsx`:
+    - Página **`cen-inspiracao`** (`#/inspiracao/angulos-e-referencias` · *Inspiração · Câmera, UI & Atmosfera*) ampliada de `7` para `13` referências (variante GIF em `insp_topdown_comodos`, multi-nível industrial, passarela stealth, bunker, escadaria com mira e UI diegética de jornal/celular).
+    - Nova página **`cen-inspiracao-fachadas`** (`#/inspiracao/fachadas-e-ruas` · *Inspiração · Fachadas & Ruas*) criada com `7` referências de fachadas residenciais, lojas com toldo/vitrine/letreiro, oficinas e avenidas pós-colapso.
+    - Nova página **`cen-inspiracao-interiores`** (`#/inspiracao/cenas-e-interiores` · *Inspiração · Cenas & Interiores*) criada com `15` referências de quartos improvisados, escritórios/baias, salão de vitrines, estande de tiro, apartamentos em corte lateral, bar noturno, fliperama, teatro, orquestra e casas de show (incluindo `5` GIFs animados novos).
+- **Arquivos afetados:** `public/referencias/inspiracao/*` (29 novos arquivos), `src/library/libraryCatalog.ts`, `src/library/LibraryApp.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build` (`dist/` com `1619` módulos e livre de `referencias/` e `biblioteca.html`), `npm run build:studio` (`dist-library/` com `1591` módulos e `36` itens em `dist-library/referencias/inspiracao/`), `http://localhost:3002/` + assets com HTTP `200`, e deploy em `https://undermarket-studio-criacao.vercel.app` concluídos com código `0`.
+
+## [2026-12-13 19:34] — Distrito 07 · Infraestrutura Profunda & Usina (-380m · 5.400px · 3 Camadas em Código 3px)
+- **Responsável:** Agente / Estúdio de Criação
+- **Pedido:** Avançar para o próximo distrito no laboratório multinível em código pixel art (`3px`).
+- **O que foi mudado:**
+  - `src/library/MultiTierDistrictLabPage.tsx`: adicionado o **Distrito 07 · Infraestrutura Profunda & Usina (`-380m` · `5.400px`, 3 camadas navegáveis)** acessível pelo botão `D07 · Usina (-380m)`. Inclui 8 setores monumentais com escadas/ladders limpas nos vãos: **Elevador Profundo D07 (-380m)**, **Estação de Bombas & Filtros d'Água** (pistões hidráulicos animados), **Grande Cisterna & Reservatório Aquífero** (tanque panorâmico ciano com ondas e bolhas), **Galeria das Turbinas Hidrelétricas** (3 rotores girando com arcos elétricos), **Central de Controle & Telemetria**, **Núcleo Geotérmico "Coração de Nova Liberdade"** (fissura de magma abaixo da grade, anéis de resfriamento e brasas subindo), **Subestação de Alta Tensão (138kV)** e **Portão Selado · Setor Zero**, mais **7 membros da equipe técnica** circulando pelos 3 andares.
+- **Arquivos afetados:** `src/library/MultiTierDistrictLabPage.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build:studio`, `npm run build` e deploy em `https://undermarket-studio-criacao.vercel.app` concluídos com código `0`.
+
+## [2026-12-13 19:14] — Fix Crítico na Física de Escadas/Ladders e Reposicionamento Fora dos Letreiros (D05 & D06)
+- **Responsável:** Agente / Estúdio de Criação
+- **Pedido:** Corrigir escadas bugadas (que não subiam ou subiam e não desciam) e remover escadas/ladders posicionadas na frente dos letreiros dos prédios.
+- **O que foi mudado:**
+  - `src/library/MultiTierDistrictLabPage.tsx`:
+    - **Física de Escadas & Pontes corrigida:** ao entrar numa escada (`[W]` ou `[S]`), o personagem avança `6px` para dentro da rampa e só sai para `'platform'` quando ultrapassa o topo/base na direção do movimento (eliminando a expulsão imediata no 1º frame); pontes horizontais (`y1 === y2`) foram separadas das escadas diagonais para atravessar direto com `[A/D]` sem conflitar com `[W/S]`; ladders agora entram e saem automaticamente nos extremos ao segurar `[W]` ou `[S]`.
+    - **Alinhamento & Zero Letreiro Tampado no D06:** todas as 20 escadas diagonais e 21 escadas verticais foram movidas exclusivamente para os **vãos entre prédios** (nenhuma cruza letreiros!) e alinhadas com 100% dos topos e bases dentro das plataformas reais de L1, L2 e L3.
+- **Arquivos afetados:** `src/library/MultiTierDistrictLabPage.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build:studio`, `npm run build` e deploy em `https://undermarket-studio-criacao.vercel.app` concluídos com código `0`.
+
+## [2026-12-13 18:50] — Distrito 06 · As Grandes Vielas Megamapa (15.200px · 4× Maior · Comércios, Arena Popular, Eventos & 27 Moradores)
+- **Responsável:** Agente / Estúdio de Criação
+- **Pedido:** Ampliar as Vielas (D06) para ser o maior distrito do mapa (pelo menos 4× maior), abrigando a maior parte da população com comércios simples/populares, arena popular e espaços de eventos.
+- **O que foi mudado:**
+  - `src/library/MultiTierDistrictLabPage.tsx`: `D06_W` expandido para **`15.200px`** (`4×` o protótipo original) com **viewport culling** (`visible(x, w)`) mantendo 60 FPS em todos os **23 setores** e **3 andares contínuos** (10 trechos de 2º andar + 9 trechos de 3º andar interligados por pontes, 20 escadas e 19 escadas de marinheiro). Adicionados: **Camelódromo da Baixa** (Barbearia, Sapataria, Miudezas, Borracharia), **Arena Popular "O Buracão"** (ringue improvisado de luta livre/capoeira com lutadores treinando e arquibancada de caixotes), **Largo dos Eventos · Palco do Samba & Baile da Baixa** (bandeirinhas, paredão de som e luzes pulsando), **Cine Paredão Subterrâneo** (projetor jogando filme na parede de rocha), **Beco dos Espetinhos & Pastel**, **Cortiços Vila Esperança + Hortas de Laje (3º andar)**, **Feira do Rolo & Leilão Popular**, **Brechó Achados do Subsolo**, **Escolinha Comunitária & Biblioteca**, **Cortiços Pedra Branca (Bloco Leste)** e **Bar do Fim da Linha**, com **27 moradores circulando pelos 3 níveis**.
+- **Arquivos afetados:** `src/library/MultiTierDistrictLabPage.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build:studio`, `npm run build` e deploy em `https://undermarket-studio-criacao.vercel.app` concluídos com código `0`.
+
+## [2026-12-13 18:10] — Expansão Populosa do Distrito 06 (6.400px · 12 Setores · 14 Moradores nos 3 Andares)
+- **Responsável:** Agente / Estúdio de Criação
+- **Pedido:** Ampliar o Distrito 06 (Vielas) para refletir seu papel como um dos maiores distritos da camada, onde vive a maior parte da população de Nova Liberdade.
+- **O que foi mudado:**
+  - `src/library/MultiTierDistrictLabPage.tsx`: `D06_W` expandido de `3.800px` para **`6.400px`** com 3 camadas verticais completas (5 trechos de 2º andar + 4 trechos de 3º andar interligados por pontes de madeira/ferro, 9 escadas e 9 escadas de marinheiro), **camada parallax de fundo (`0.28x`) com silhuetas iluminadas de milhares de moradias empilhadas na rocha**, **12 setores** (incluindo os novos **Praça dos Mutirões & Quadra**, **Salão & Cozinha Solidária**, **Cortiços Morro de Baixo + Rádio Comunitária "Voz da Baixa"**, **Padaria Pão da Caverna** e **Posto de Saúde Popular D06**) e **14 moradores patrulhando simultaneamente nos 3 andares**.
+- **Arquivos afetados:** `src/library/MultiTierDistrictLabPage.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build:studio`, `npm run build` e deploy em `https://undermarket-studio-criacao.vercel.app` concluídos com código `0`.
+
+## [2026-12-13 17:41] — Distrito 06 · Bairros Operários & Vielas Verticais (3.800px · 3 Camadas Navegáveis em Código 3px)
+- **Responsável:** Agente / Estúdio de Criação
+- **Pedido:** Após aprovação do conceito inicial do Distrito 05, avançar para o próximo distrito no laboratório multinível em código pixel art (`3px`).
+- **O que foi mudado:**
+  - `src/library/MultiTierDistrictLabPage.tsx`: adicionado o **Distrito 06 · Bairros Operários & Vielas Verticais (`3.800px`, 3 andares/camadas totalmente navegáveis)** acessível pelo seletor superior (`D06 · Vielas (3 Camadas)`). Inclui 7 setores conectados por escadas de alvenaria, passarelas de madeira (2º andar), escadas de ferro, ponte alta do 3º andar e 4 escadas de marinheiro: **Metrô D06**, **Oficinas Populares**, **Bar do Zé Operário**, **Mercado Paralelo da Viela**, **Cortiços Operários (3 andares empilhados com caixas d'água e telhados corrugados)**, **Lavanderia Comunitária** (com vapores) e **Elevador Operário D06**, além de varais de roupas balançando, cordões de luzes da caverna e **4 NPCs patrulhando nos 3 níveis** (`Seu Zé Operário`, `Binho do Paralelo`, `Dona Marlene` no 2º andar e `Sérgio Eletricista` no 3º andar).
+- **Arquivos afetados:** `src/library/MultiTierDistrictLabPage.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build:studio`, `npm run build` e deploy em `https://undermarket-studio-criacao.vercel.app` concluídos com código `0`.
+
+## [2026-12-13 17:07] — Distrito 05 em 2 Partes + Estação de Trem de Mineração Animada + Forjas, Espelhos, Dutos & Tuneladora Gigante
+- **Responsável:** Agente / Estúdio de Criação
+- **Pedido:** Ampliar a altura da cena do D05, adicionar uma Estação de Trem de Mineração em abóbada aberta com viagem animada sobre os trilhos levando à Parte 2 do distrito (forjas e fornalhas, espelhos gigantes de luz, grandes dutos de ventilação, esteiras de minério e máquina gigante de escavação).
+- **O que foi mudado:**
+  - `src/library/MultiTierDistrictLabPage.tsx`: altura do viewport ampliada para `640px`, Parte 1 expandida para `5.800px` com a **Estação de Trem de Mineração** (`[E]` embarca no vagão com locomotiva, farol e fumaça), sequência animada cinematográfica nos trilhos (`drawTransitCutscene` com túneis em parallax rápido e faíscas) e **Parte 2 (`4.200px`, 2 camadas navegáveis)** contendo **Grandes Forjas & Fornalhas** (metal fundido despejando), **Espelhos Solares Gigantes** + **2 Dutos Monumentais de Ventilação** girando, **Esteiras de Minério** e a **Tuneladora Gigante "Tatu-05"** com roda cortadora rotativa escavando o paredão rochoso, além de 5 NPCs entre as duas partes.
+- **Arquivos afetados:** `src/library/MultiTierDistrictLabPage.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build:studio`, `npm run build` e deploy em `https://undermarket-studio-criacao.vercel.app` concluídos com código `0`.
+
+## [2026-12-13 16:59] — Expansão Monumental do Distrito 05 (4.800px · Prédios 3–4 Andares, Galpões, Comércio & Depósito de Sucatas)
+- **Responsável:** Agente / Estúdio de Criação
+- **Pedido:** Adicionar prédios maiores (3–4 andares), mais galpões industriais, comércio local e um Depósito de Sucatas no Distrito 05.
+- **O que foi mudado:**
+  - `src/library/MultiTierDistrictLabPage.tsx`: expandido o Distrito 05 para `4.800px` com **9 setores de altura monumental (`336–486px`)** atrás das passarelas de 2º andar: Estação Metrô D05 + Torre, Quartel da Guarda N-5 (3–4 andares com sala de monitores panorâmica), **Cantina dos Operários**, **Grande Galpão da Fundição & Caldeiras**, **Loja de Peças & Ferramentas D05**, **Depósito de Sucatas D05** (com montanhas de ferro-velho e ponte rolante magnética animada), **Galpão Logístico & Tático** (3 andares), Acesso aos Dutos Selados e Torre do Elevador Industrial D05, mais 4 NPCs patrulhando em ambos os níveis.
+- **Arquivos afetados:** `src/library/MultiTierDistrictLabPage.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build:studio`, `npm run build` e deploy em `https://undermarket-studio-criacao.vercel.app` concluídos com código `0`.
+
+## [2026-12-13 16:48] — Protótipo em Escala Real do Distrito 05 (3.600px · 2 Camadas · Código 3px)
+- **Responsável:** Agente / Estúdio de Criação
+- **Pedido:** Focar em um único distrito em escala real de jogo (em vez de caixas pequenas), mantendo 100% código pixel art 3px e navegação multi-camadas.
+- **O que foi mudado:**
+  - `src/library/MultiTierDistrictLabPage.tsx`: reconstruído focado exclusivamente no **Distrito 05 · Segurança & Indústria Pesada** em rua horizontal de `3.600px` com câmera suave, parallax da caverna em 3 camadas, personagem em escala real (`CHAR_SCALE = 1.95`, `~86px`), 6 setores completos (Metrô D05, Posto da Guarda N-5, Fundição & Caldeiras, Depósito Tático, Acesso aos Dutos Selados e Elevador Industrial), passarela superior navegável por escadas diagonais e 3 ladders, e 3 NPCs patrulhando em cima e embaixo com diálogo (`[E]`).
+- **Arquivos afetados:** `src/library/MultiTierDistrictLabPage.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build:studio`, `npm run build` e deploy em `https://undermarket-studio-criacao.vercel.app` concluídos com código `0`.
+
+## [2026-12-13 16:35] — Distritos Multi-Nível 100% em Código Pixel Art 3px (Sem Imagem de Fundo)
+- **Responsável:** Agente / Estúdio de Criação
+- **Pedido:** Converter o Lab de Distritos Multi-Nível (`D05`, `D06`, `D07`, `D01`) de imagem de fundo para renderização 100% em código pixel art procedural no estilo do jogo.
+- **O que foi mudado:**
+  - `src/library/MultiTierDistrictLabPage.tsx`: removidas as imagens JPG de fundo e criados 4 renderizadores procedurais em grade `3px` com contornos `#141013` (`drawD05Industria`, `drawD06Vielas`, `drawD07Usina`, `drawD01Armazens`), com passarelas gradeadas, escadas diagonais e ladders desenhadas em pixel art, vapor animado, faróis de alerta piscando, turbina girando no D07, varais balançando no D06 e cones de luz volumétrica.
+- **Arquivos afetados:** `src/library/MultiTierDistrictLabPage.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build:studio`, `npm run build` e deploy em `https://undermarket-studio-criacao.vercel.app` concluídos com código `0`.
+
+## [2026-12-13 15:47] — Lab Jogável Multi-Nível de Distritos (Escadas Diagonais & Ladders · D05, D06, D07 e D01)
+- **Responsável:** Agente / Estúdio de Criação
+- **Pedido:** Aplicar os conceitos multi-camadas dos distritos diretamente em código jogável no Estúdio de Criação, permitindo andar em 2 a 3 níveis com escadas diagonais, pontes e ladders verticais.
+- **O que foi mudado:**
+  - `src/library/MultiTierDistrictLabPage.tsx`: criado o motor jogável de corte transversal multi-nível (`#/estudio/distritos-multinivel`) para **D05 (Indústria · 2 níveis)**, **D06 (Vielas · 3 níveis)**, **D07 (Usina · 3 níveis)** e **D01 (Armazéns · 2 níveis)**, com `Platform[]`, `DiagonalStair[]`, `VerticalLadder[]`, interpolação suave em escadas/ladders (`A/D`, `Shift`, `W/S`) e overlay visual de debug (`Plataformas & Escadas`).
+  - `src/library/libraryCatalog.ts` e `src/library/LibraryApp.tsx`: registradas as rotas `#/estudio/distritos-multinivel` (`studio-multinivel-lab`) e `#/distritos/conceitos-multinivel` (`cen-distritos-multinivel`).
+- **Arquivos afetados:** `src/library/MultiTierDistrictLabPage.tsx`, `src/library/libraryCatalog.ts`, `src/library/LibraryApp.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build:studio`, `npm run build` e deploy em `https://undermarket-studio-criacao.vercel.app` concluídos com código `0`.
+
+## [2026-12-13 15:42] — Destravamento do retorno do quarto no Apto 12
+- **Responsável:** Codex
+- **Pedido:** Corrigir personagem preso entre sofá e rack após entrar na sala vindo do quarto, agravado pela nova escala.
+- **O que foi mudado:** Ponto de retorno do quarto movido para uma área livre da sala; hitboxes do sofá e do rack ajustadas para deixar passagem compatível com o personagem ampliado.
+- **Arquivos afetados:** `src/library/InteriorStudioLabPage.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** No Estúdio local, modo `Covers` confirmou espaço livre; quarto → sala, deslocamento para baixo e volta à porta oeste → quarto por `[E]` testados. `npx tsc --noEmit`, `npm run build:studio` e `npm run build` concluídos com código 0.
+- **Commit / Deploy:** Sem commit; redeploy de produção concluído em `https://undermarket-studio-criacao.vercel.app` (`dpl_GkKtKmyvubRHp9Znb3E8dRbqJRQC`).
+
+## [2026-12-13 15:39] — Pranchas Conceituais Multi-Nível dos Distritos (D01, D05, D06 e D07)
+- **Responsável:** Agente / Estúdio de Criação
+- **Pedido:** Desenhar os distritos faltantes já com arquitetura multi-camadas navegável (2 a 3 andares com escadas, pontes e passarelas, especialmente em vielas e indústrias) para aprovação visual antes de refinar e implementar.
+- **O que foi mudado:**
+  - `public/sprites/distritos/`: salvas as 4 pranchas panorâmicas multi-nível (`d01_armazens_conceito.jpg`, `d05_industria_conceito.jpg`, `d06_vielas_conceito.jpg`, `d07_usina_conceito.jpg`). O `D02` ficou pendente por limite temporário de cota de geração de imagem (`429 RESOURCE_EXHAUSTED`).
+- **Arquivos afetados:** `public/sprites/distritos/*`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** Arquivos salvos e inspecionados visualmente; sem impacto no código de build.
+
+## [2026-12-13 15:36] — Escala dos personagens no Lab de interiores
+- **Responsável:** Codex
+- **Pedido:** Ajustar o tamanho do NPC/personagem no Apto 12 conforme captura do Estúdio.
+- **O que foi mudado:** `CHAR_SCALE` do Lab elevado de `1.75` para `2.2` (personagem 24×44 passa de ~77 px para ~97 px). Área de colisão dos pés aumentada para acompanhar a largura do sprite; texto da interface atualizado.
+- **Arquivos afetados:** `src/library/InteriorStudioLabPage.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** Inspeção visual local da sala e do quarto com `Covers`; porta do quarto retornou à sala por `[E]`. `npx tsc --noEmit`, `npm run build:studio` e `npm run build` concluídos com código 0.
+- **Commit / Deploy:** Sem commit; redeploy de produção concluído em `https://undermarket-studio-criacao.vercel.app` (`dpl_9WqJUBfvaswc8BtZDBdjV6rhbTBQ`).
+
+## [2026-12-13 15:31] — Pôster da Copa 2034 e bandeira do Brasil no Apto 12
+- **Responsável:** Codex
+- **Pedido:** Na imagem da sala do Apto 12, trocar o pôster por comemoração do Brasil campeão da Copa de 2034 por 1 a 0 e acrescentar a bandeira brasileira na parede direita, preservando o restante.
+- **O que foi mudado:** Arte da sala atualizada com pôster `BRASIL 1–0 · 2034` na parede norte e bandeira do Brasil na parede direita. Versão de cache da imagem alterada para `v=4` no Lab e na galeria.
+- **Arquivos afetados:** `public/sprites/interiores/apto12_sala_rpg16.jpg`, `src/library/InteriorStudioLabPage.tsx`, `src/library/libraryCatalog.ts`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** Inspeção visual da arte em 800×600; `npx tsc --noEmit`, `npm run build:studio` e `npm run build` concluídos com código 0.
+- **Commit / Deploy:** Sem commit; redeploy de produção concluído em `https://undermarket-studio-criacao.vercel.app` (`dpl_DumUbQ5KaSLkeMpoToeqPkewgcsR`).
+
+## [2026-12-13 15:26] — Portas distintas do quarto e da saída no Apto 12
+- **Responsável:** Codex
+- **Pedido:** Mostrar claramente onde ficam a porta do quarto e a porta de saída do apartamento.
+- **O que foi mudado:** A arte da sala agora mostra duas portas fechadas e distintas: a oeste para o quarto e a sul para a saída. `RoomDef` recebeu dois hotspots separados; a saída retorna à galeria do Estúdio enquanto a integração ao jogo principal não ocorre. O retorno do quarto posiciona o personagem junto à porta oeste.
+- **Arquivos afetados:** `public/sprites/interiores/apto12_sala_rpg16.jpg`, `src/library/InteriorStudioLabPage.tsx`, `src/library/libraryCatalog.ts`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** Estúdio local: `Covers` conferido na sala; quarto → sala por `[E]` e saída sul → galeria por `[E]` testados. `npx tsc --noEmit`, `npm run build:studio` e `npm run build` concluídos com código 0.
+- **Commit / Deploy:** Sem commit; redeploy de produção concluído em `https://undermarket-studio-criacao.vercel.app` (`dpl_4wd7g4rm3tKaKhNQHhukuczvpR6o`).
+
+## [2026-12-13 15:22] — Correção visual do Apto 12 pixel 16-bit
+- **Responsável:** Codex
+- **Pedido:** Remover luzes acesas da arte, corrigir a porta projetada para fora da sala e substituir elementos incoerentes do quarto (baú de fantasia e mesa de rádio virada para a parede).
+- **O que foi mudado:** As duas artes receberam telas/luminárias apagadas. A porta sul da sala foi substituída por uma porta de aço fechada e integrada à moldura; a porta oeste do quarto também ficou fechada. O baú virou arquivo de aço e a mesa do rádio foi movida para a parede norte, com cadeira voltada para ela. `RoomDef` e catálogo receberam novos pontos de colisão, hotspot da porta e versão de cache `v=2`.
+- **Arquivos afetados:** `public/sprites/interiores/apto12_sala_rpg16.jpg`, `public/sprites/interiores/apto12_quarto_rpg16.jpg`, `src/library/InteriorStudioLabPage.tsx`, `src/library/libraryCatalog.ts`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** Estúdio local em `http://localhost:3004/`: modo `Covers` conferido em sala e quarto; porta sala → quarto acionada por `[E]`. `npx tsc --noEmit`, `npm run build:studio` e `npm run build` concluídos com código 0.
+- **Commit / Deploy:** Sem commit; redeploy de produção concluído em `https://undermarket-studio-criacao.vercel.app` (`dpl_373JsjHfh3C7WFNctxAmaE3H2Qrb`).
+
+## [2026-12-13 15:17] — Variante RPG 16-bit do Apto 12 no Estúdio
+- **Responsável:** Codex
+- **Pedido:** Usar o estilo das referências em casas, apartamentos e prédios públicos, começando pelo Apto 12, com baixo custo de código; manter loja, arena e cinema/teatro em seu enquadramento atual.
+- **O que foi mudado:** Criadas variantes independentes da sala/oficina e do quarto/arquivo do Apto 12 em pixel art 16-bit, 800×600, sem personagens ou texto. As variantes foram adicionadas à galeria e ao Lab como salas jogáveis conectadas, com `floorBounds`, `covers`, porta e TV calibrados. As imagens base continuam disponíveis para comparação.
+- **Arquivos afetados:** `public/sprites/interiores/apto12_sala_rpg16.jpg`, `public/sprites/interiores/apto12_quarto_rpg16.jpg`, `src/library/libraryCatalog.ts`, `src/library/InteriorStudioLabPage.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build:studio` e `npm run build` concluídos com código 0. Estúdio local em `http://localhost:3004/`: `Covers` conferido nas duas salas; retorno quarto → sala por `[E]` confirmado.
+- **Commit / Deploy:** Sem commit; deploy de produção concluído em `https://undermarket-studio-criacao.vercel.app` (`dpl_F25WVb1h4aeLTL1bLtz4KwrDpwAn`).
+
+## [2026-12-13 14:52] — Guia Técnico para Codex: Criação de Interiores 16-bit & Acesso ao Estúdio de Criação
+- **Responsável:** Agente / Estúdio de Criação
+- **Pedido:** Criar um documento guia enxuto para o Codex criar novos cenários internos com economia de tokens e testar tudo diretamente no Estúdio de Criação.
+- **O que foi mudado:**
+  - `docs/AGENT_GUIDE/GUIA_CODEX_INTERIORES_E_ESTUDIO.md`: documentado o padrão visual 16-bit das salas independentes (paleta, moldura octogonal, escala `CHAR_SCALE = 1.75` e template de prompt), passo a passo de cadastro em `libraryCatalog.ts` e `InteriorStudioLabPage.tsx`, uso do modo debug `Covers`, comandos `npm run studio` / `build:studio` e deploy isolado de `dist-library/` na Vercel (`https://undermarket-studio-criacao.vercel.app`).
+- **Arquivos afetados:** `docs/AGENT_GUIDE/GUIA_CODEX_INTERIORES_E_ESTUDIO.md`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** Documentação criada em UTF-8 sem impacto no código de build.
+
+## [2026-12-13 14:39] — Salas Independentes em Pixel Art 16-bit Autêntico (Paleta UNDERMARKET + Escala Real)
+- **Responsável:** Agente / Estúdio de Criação
+- **Pedido:** Substituir as salas pintadas por versões em **pixel art 16-bit autêntico** na paleta exata do game (`#141013`, `#262533`, `#3d3b4f`, `#E29A3C`, `#50C8C2`), mantendo economia de código/tokens e proporção real do personagem `24×44` frente às portas e móveis.
+- **O que foi mudado:**
+  - `public/sprites/interiores/`: substituídas as 3 salas por artes 16-bit crocantes e coesas (`apto12_sala_independente.jpg`, `apto12_quarto_independente.jpg`, `sala_tatica_deposito_independente.jpg`) com moldura octogonal dupla padronizada e zoom mais próximo.
+  - `src/library/InteriorStudioLabPage.tsx`: plugadas as 3 novas artes com `imageSmoothingEnabled = false`, personagem em `CHAR_SCALE = 1.75` (`~42×77px`, proporcional às portas e móveis), hitboxes de piso/cover e hotspot da TV CRT recalibrados para os novos layouts 16-bit.
+- **Arquivos afetados:** `public/sprites/interiores/*`, `src/library/InteriorStudioLabPage.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build:studio` (`dist-library/`), `npm run build` (`dist/`) e deploy em `https://undermarket-studio-criacao.vercel.app` concluídos com código `0`.
+
+## [2026-12-13 14:24] — Lab Top-Down 3/4 em Pixel Art Procedural 3px (Escala Real ~86px + Y-Sorting)
+- **Responsável:** Agente / Estúdio de Criação
+- **Pedido:** Aproximar o visual das salas jogáveis do estilo pixel art em código do game (sem contraste com imagem pintada) e corrigir a proporção do personagem frente aos móveis e portas.
+- **O que foi mudado:**
+  - `src/library/InteriorStudioLabPage.tsx`: reconstruídas as 3 salas independentes (`Sala Apto 12`, `Quarto Apto 12` e `Depósito Tático`) 100% em pixel art procedural grade `3px` com contornos `#141013` no estilo do jogo, elevando o personagem para `CHAR_SCALE = 1.95` (`~47×86px`, proporcional a portas de `92px`, armário de `96px`, cama/sofá de `132px` e bancada/caixotes) e ativando **Y-sorting verdadeiro** para andar atrás e na frente de todos os móveis/covers.
+- **Arquivos afetados:** `src/library/InteriorStudioLabPage.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build:studio` (`dist-library/`) e redeploy em `https://undermarket-studio-criacao.vercel.app` concluídos com código `0`.
+
+## [2026-12-13 14:12] — Salas Independentes Aprovadas (Top-Down 3/4) Integradas ao Estúdio de Criação
+- **Responsável:** Agente / Estúdio de Criação
+- **Pedido:** Definir primeiro em imagem o visual modular de salas independentes em Top-Down 3/4 (Apto 12 Sala, Apto 12 Quarto e Depósito Tático) e, após aprovação, plugar as artes diretamente no Estúdio de Criação para exploração, transição entre portas, TV CRT e combate com cover/rendição.
+- **O que foi mudado:**
+  - `public/sprites/interiores/`: adicionadas as 3 artes aprovadas de salas independentes (`apto12_sala_independente.jpg`, `apto12_quarto_independente.jpg`, `sala_tatica_deposito_independente.jpg`).
+  - `src/library/libraryCatalog.ts` e `src/library/LibraryApp.tsx`: criada a página **Salas Independentes · Base Modular** (`#/interiores/salas-independentes`) no grupo **Direção & Inspiração**.
+  - `src/library/InteriorStudioLabPage.tsx`: atualizado o Lab Top-Down 3/4 para renderizar proporcionalmente as 3 artes reais das salas independentes com troca via abas ou portas (`[E]`), hitboxes de piso e cover calibrados (com botão `Covers` de visualização debug), seletor de parallax (`Plano`, `2.5D Sutil`, `2.5D Profundo`), TV CRT funcional na Sala e Modo Combate com cover e rendição de NPCs.
+- **Arquivos afetados:** `public/sprites/interiores/*`, `src/library/libraryCatalog.ts`, `src/library/LibraryApp.tsx`, `src/library/InteriorStudioLabPage.tsx`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build:studio` (`dist-library/`) e `npm run build` (`dist/`) validados com código `0`.
+
+## [2026-12-13 13:58] — Estúdio de Criação · UNDERMARKET + Mural de Inspiração + Lab Top-Down 3/4 (Apto 12, TV CRT & Combate Cover/Rendição)
+- **Responsável:** Agente / Estúdio de Criação
+- **Pedido:** Transformar a Biblioteca no **Estúdio de Criação** oficial do game (pronto para deploy), adicionar uma seção de inspiração com as 7 referências visuais de ângulos de câmera/parallax/TV enviadas e iniciar o protótipo de interiores Top-Down 3/4 pelo Apto 12, incluindo TV funcional com boletins e modo combate clássico (mira no mouse, cover em móveis, IA de cover para NPCs e rendição quando a vida cai).
+- **O que foi mudado:**
+  - `biblioteca.html`, `src/library/LibraryApp.tsx`, `package.json`, `vite.library.config.ts`: renomeada a Biblioteca para **Estúdio de Criação · UNDERMARKET**, adicionados scripts `npm run studio`, `npm run build:studio` e `npm run preview:studio`, e configurado `closeBundle()` no `vite.library.config.ts` para gerar `dist-library/index.html` pronto para deploy direto em `/` (Vercel/Netlify/CF Pages).
+  - `public/referencias/inspiracao/*` + `src/library/libraryCatalog.ts`: salvas as 7 referências visuais únicas (`ref_topdown_oficina_bancada.jpg`, `ref_topdown_sala_terminal.jpg`, `ref_topdown_comodos_conectados.png`, `ref_topdown_combate_cover.jpg`, `ref_sidescroll_escadas_luz.jpg`, `ref_sidescroll_metro_acao.jpg`, `ref_tv_boletim_noticias.jpg`) e criada a página dedicada **Inspiração & Ângulos de Câmera** (`#/inspiracao/angulos-e-referencias`) no grupo **Direção & Inspiração**.
+  - `src/library/InteriorStudioLabPage.tsx`: criado o protótipo jogável **Apto 12 · Top-Down 3/4 + TV + Cover** (`#/estudio/interior-apto12`) com 3 cômodos conectados, seletor de ângulo parallax (`Clássico Plano`, `Top-Down 2.5D Sutil`, `2.5D Profundo`), Y-sorting com `drawUnifiedCharacter`, **TV CRT funcional** com 3 canais de boletins digitados ao vivo (`[E]` na TV) e **Modo Combate** com mira no mouse (`Mouse 1`), recarga (`R`), sistema de cobertura (`Espaço` / `Mouse 2`), IA inimiga que busca cover e se esconde sob fogo, e **mecânica de rendição** (NPCs com HP ≤ 28% largam a arma, levantam as mãos e podem ser imobilizados/interrogados com `[E]`).
+- **Arquivos afetados:** `biblioteca.html`, `package.json`, `vite.library.config.ts`, `src/library/LibraryApp.tsx`, `src/library/libraryCatalog.ts`, `src/library/InteriorStudioLabPage.tsx`, `public/referencias/inspiracao/*`, `docs/DIARIO_DE_MUDANCAS.md`.
+- **Verificação:** `npx tsc --noEmit`, `npm run build:studio` (`dist-library/index.html`) e `npm run build` (`dist/`) validados.
+
 ## [2026-12-13 13:32] — Laboratório de Combate & Tiro na Biblioteca (`#/combate/arena-armas`)
 - **Responsável:** Coordenador / Antigravity
 - **Pedido:** Detalhar o combate da arena (mãos/luvas de boxe, golpes com fases e efeitos visuais de impacto/crítico) e criar uma mecânica de combate com armas de fogo e tiro para missões subterrâneas, tudo primeiro dentro da Biblioteca para aprovação antes de integrar ao jogo principal.

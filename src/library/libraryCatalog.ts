@@ -9,9 +9,27 @@ import {
 
 export type LibraryTabId = 'npcs' | 'objetos' | 'rua' | 'fachadas' | 'ambientes';
 export type LibraryPageId =
+  | 'code-design-system'
+  | 'code-fachadas'
+  | 'code-interiores'
+  | 'code-fundos-cenarios'
+  | 'code-animacoes'
+  | 'code-sprites'
+  | 'code-veiculos-armas'
+  | 'code-npcs'
+  | 'studio-interior-lab'
+  | 'studio-bar-abrigo'
+  | 'studio-teatro-baixa'
+  | 'studio-multinivel-lab'
+  | 'studio-scene-builder'
   | 'npc-playground'
   | 'npc-combate'
   | 'npc-catalogo'
+  | 'cen-salas-modulares'
+  | 'cen-distritos-multinivel'
+  | 'cen-inspiracao'
+  | 'cen-inspiracao-fachadas'
+  | 'cen-inspiracao-interiores'
   | 'obj-radios'
   | 'obj-eletronicos'
   | 'obj-ferramentas'
@@ -795,10 +813,542 @@ const MERCADOS_FUNDOS = bySubgroup(LIBRARY_ENV_ASSETS, ['Mercados D03 (Fundos)']
 const MERCADOS_RETRATOS = bySubgroup(LIBRARY_ENV_ASSETS, ['Mercados D03 (Retratos)']);
 const REFERENCIAS_LOCAIS = bySubgroup(LIBRARY_ENV_ASSETS, ['Referências Internas (Local)']);
 
+export const DISTRITOS_MULTINIVEL_CONCEITOS: GalleryAssetEntry[] = [
+  {
+    id: 'dist_d05_industria',
+    name: 'D05 · Segurança & Indústria Pesada (2 Camadas)',
+    subgroup: 'Distritos Multi-Nível · Corte Transversal',
+    badge: '2 Níveis · Escada + Ladder',
+    src: '/sprites/distritos/d05_industria_conceito.jpg',
+    tags: ['d05', 'indústria', 'multi-nível', 'escadas', 'cover'],
+  },
+  {
+    id: 'dist_d06_vielas',
+    name: 'D06 · Bairros Operários & Vielas Verticais (3 Camadas)',
+    subgroup: 'Distritos Multi-Nível · Corte Transversal',
+    badge: '3 Níveis · Vielas + Pontes',
+    src: '/sprites/distritos/d06_vielas_conceito.jpg',
+    tags: ['d06', 'vielas', '3 camadas', 'pontes', 'operário'],
+  },
+  {
+    id: 'dist_d07_usina',
+    name: 'D07 · Infraestrutura Profunda & Usina (3 Camadas)',
+    subgroup: 'Distritos Multi-Nível · Corte Transversal',
+    badge: '3 Níveis · Ladders + Turbinas',
+    src: '/sprites/distritos/d07_usina_conceito.jpg',
+    tags: ['d07', 'usina', '3 camadas', 'dessalinizadora', 'ladders'],
+  },
+  {
+    id: 'dist_d01_armazens',
+    name: 'D01 · Armazéns & Abastecimento (2 Camadas)',
+    subgroup: 'Distritos Multi-Nível · Corte Transversal',
+    badge: '2 Níveis · Docas + Passarela',
+    src: '/sprites/distritos/d01_armazens_conceito.jpg',
+    tags: ['d01', 'armazéns', 'docas', 'guindaste', 'suprimentos'],
+  },
+];
+
+export const SALAS_INDEPENDENTES: GalleryAssetEntry[] = [
+  {
+    id: 'centro_cultural_foyer',
+    name: 'Centro Cultural D04 · Pátio Interno / Foyer (3 Portas)',
+    subgroup: 'Centro Cultural D04 · Lateral Parallax',
+    badge: 'Aprovado · 16-bit',
+    src: '/sprites/interiores/centro_cultural/patio_foyer.jpg',
+    tags: ['pátio', 'foyer', 'teatro', 'ópera', 'cine', 'd04', 'lateral parallax'],
+  },
+  {
+    id: 'centro_cultural_opera',
+    name: 'Centro Cultural D04 · Auditório Ópera & Orquestra',
+    subgroup: 'Centro Cultural D04 · Lateral Parallax',
+    badge: 'Aprovado · 16-bit',
+    src: '/sprites/interiores/centro_cultural/sala_opera.jpg',
+    tags: ['ópera', 'orquestra', 'palco', 'plateia', 'd04', 'lateral parallax'],
+  },
+  {
+    id: 'centro_cultural_teatro',
+    name: 'Centro Cultural D04 · Auditório Sala de Teatro',
+    subgroup: 'Centro Cultural D04 · Lateral Parallax',
+    badge: 'Aprovado · 16-bit',
+    src: '/sprites/interiores/centro_cultural/sala_teatro.jpg',
+    tags: ['teatro', 'peça', 'palco', 'plateia', 'd04', 'lateral parallax'],
+  },
+  {
+    id: 'centro_cultural_cine16mm',
+    name: 'Centro Cultural D04 · Auditório Cine 16mm',
+    subgroup: 'Centro Cultural D04 · Lateral Parallax',
+    badge: 'Aprovado · 16-bit',
+    src: '/sprites/interiores/centro_cultural/sala_cine16mm.jpg',
+    tags: ['cinema', '16mm', 'tela', 'plateia', 'd04', 'lateral parallax'],
+  },
+  {
+    id: 'sala_bar_abrigo_d04',
+    name: 'Bar Abrigo D04 · Sala vazia (visão lateral)',
+    subgroup: 'Comércio D04 · Interiores em Camadas',
+    badge: 'Novo · Camadas',
+    src: '/sprites/interiores/bar_abrigo/sala_vazia.jpg',
+    tags: ['bar', 'd04', 'visão lateral', 'sala vazia', 'camadas'],
+  },
+  {
+    id: 'sala_apto12_principal_rpg16',
+    name: 'Apto 12 · Sala & Oficina (variante pixel 16-bit)',
+    subgroup: 'Apto 12 · Residencial',
+    badge: 'Novo · Teste visual',
+    src: '/sprites/interiores/apto12_sala_rpg16.jpg?v=4',
+    tags: ['top-down 3/4', 'apto 12', 'pixel 16-bit', 'tv crt', 'oficina'],
+  },
+  {
+    id: 'sala_apto12_quarto_rpg16',
+    name: 'Apto 12 · Quarto & Arquivo (variante pixel 16-bit)',
+    subgroup: 'Apto 12 · Residencial',
+    badge: 'Novo · Teste visual',
+    src: '/sprites/interiores/apto12_quarto_rpg16.jpg?v=2',
+    tags: ['top-down 3/4', 'apto 12', 'pixel 16-bit', 'quarto', 'arquivo'],
+  },
+  {
+    id: 'sala_apto12_principal',
+    name: 'Apto 12 · Sala & Oficina (Top-Down 3/4 Independente)',
+    subgroup: 'Apto 12 · Residencial',
+    badge: 'Aprovado · Base v1',
+    src: '/sprites/interiores/apto12_sala_independente.jpg',
+    tags: ['top-down 3/4', 'apto 12', 'tv crt', 'bancada', 'modular'],
+  },
+  {
+    id: 'sala_apto12_quarto',
+    name: 'Apto 12 · Quarto & Arquivo do Avô (Top-Down 3/4 Independente)',
+    subgroup: 'Apto 12 · Residencial',
+    badge: 'Aprovado · Base v1',
+    src: '/sprites/interiores/apto12_quarto_independente.jpg',
+    tags: ['top-down 3/4', 'apto 12', 'quarto', 'rádio', 'modular'],
+  },
+  {
+    id: 'sala_deposito_tatico',
+    name: 'Depósito Subterrâneo · Sala Tática de Combate & Cover',
+    subgroup: 'Setores Táticos · Combate',
+    badge: 'Aprovado · Cover',
+    src: '/sprites/interiores/sala_tatica_deposito_independente.jpg',
+    tags: ['top-down 3/4', 'combate', 'cover', 'depósito', 'modular'],
+  },
+];
+
+export const INSPIRACAO_REFERENCIAS: GalleryAssetEntry[] = [
+  {
+    id: 'insp_topdown_oficina',
+    name: 'Oficina & Bancada · Top-Down 3/4 (Parede Norte + Cabos)',
+    subgroup: 'Top-Down 3/4 · Interiores',
+    badge: 'Ângulo Apto / Loja',
+    src: '/referencias/inspiracao/ref_topdown_oficina_bancada.jpg',
+    tags: ['top-down 3/4', 'parede norte', 'bancada', 'cabos', 'iluminação'],
+  },
+  {
+    id: 'insp_topdown_terminal',
+    name: 'Sala Técnica / Terminal · Top-Down 3/4 (Moldura Chanfrada)',
+    subgroup: 'Top-Down 3/4 · Interiores',
+    badge: 'Ângulo Técnico',
+    src: '/referencias/inspiracao/ref_topdown_sala_terminal.jpg',
+    tags: ['top-down 3/4', 'terminais', 'piso gradeado', 'moldura'],
+  },
+  {
+    id: 'insp_topdown_comodos',
+    name: 'Cômodos Conectados · Top-Down 3/4 (Refeitório + Vestiário Animado)',
+    subgroup: 'Top-Down 3/4 · Interiores',
+    badge: 'Multi-Cômodos · GIF',
+    src: '/referencias/inspiracao/ref_topdown_comodos_conectados.gif',
+    variants: [
+      { label: 'GIF Animado', src: '/referencias/inspiracao/ref_topdown_comodos_conectados.gif' },
+      { label: 'PNG Estático', src: '/referencias/inspiracao/ref_topdown_comodos_conectados.png' },
+    ],
+    tags: ['top-down 3/4', 'corredor', 'portas', 'vitrines', 'azulejos', 'gif'],
+  },
+  {
+    id: 'insp_topdown_combate_cover',
+    name: 'Combate Tático em Interiores · Cover + Linha de Visão',
+    subgroup: 'Top-Down 3/4 · Combate & Cover',
+    badge: 'Combate + Cover',
+    src: '/referencias/inspiracao/ref_topdown_combate_cover.jpg',
+    tags: ['combate', 'cover', 'ia tática', 'fog of war', 'iluminação'],
+  },
+  {
+    id: 'insp_sidescroll_escadas',
+    name: 'Side-Scroll 2.5D · Escadas + Cones de Luz Volumétrica',
+    subgroup: 'Side-Scroll 2.5D · Escadas & Parallax',
+    badge: 'Parallax Vertical',
+    src: '/referencias/inspiracao/ref_sidescroll_escadas_luz.jpg',
+    tags: ['side-scroll', 'parallax', 'escadas', 'luz volumétrica', 'stealth'],
+  },
+  {
+    id: 'insp_sidescroll_metro',
+    name: 'Side-Scroll Cinematográfico · Metrô & Ação em Escadaria',
+    subgroup: 'Side-Scroll 2.5D · Escadas & Parallax',
+    badge: 'Ação Subterrânea',
+    src: '/referencias/inspiracao/ref_sidescroll_metro_acao.jpg',
+    tags: ['side-scroll', 'metrô', 'escadaria', 'ação', 'subterrâneo'],
+  },
+  {
+    id: 'insp_sidescroll_escadaria_combate',
+    name: 'Side-Scroll 2.5D · Escadaria em Zigue-Zague & Tiroteio',
+    subgroup: 'Side-Scroll 2.5D · Escadas & Parallax',
+    badge: 'Escada + Mira',
+    src: '/referencias/inspiracao/insp_sidescroll_escadaria_combate.jpg',
+    tags: ['side-scroll', 'escadaria', 'mira', 'bunker', 'combate'],
+  },
+  {
+    id: 'insp_multinivel_fabrica_industrial',
+    name: 'Infraestrutura Multi-Nível · Rampas, Cabos & Holofotes (Ender Magnolia)',
+    subgroup: 'Side-Scroll 2.5D · Escadas & Parallax',
+    badge: 'Atmosfera Usina',
+    src: '/referencias/inspiracao/insp_multinivel_fabrica_industrial.jpg',
+    tags: ['multi-nível', 'fábrica', 'neblina', 'rampas', 'industrial'],
+  },
+  {
+    id: 'insp_stealth_passarela_holofotes',
+    name: 'Stealth Subterrâneo · Passarela, Silhueta & Holofotes',
+    subgroup: 'Side-Scroll 2.5D · Escadas & Parallax',
+    badge: 'Stealth + Luz',
+    src: '/referencias/inspiracao/insp_stealth_passarela_holofotes.jpg',
+    tags: ['stealth', 'passarela', 'holofote', 'silhueta', 'subterrâneo'],
+  },
+  {
+    id: 'insp_bunker_subterraneo_vegetacao',
+    name: 'Bunker Subterrâneo · Grade Metálica, Raízes & Acesso Biométrico',
+    subgroup: 'Side-Scroll 2.5D · Escadas & Parallax',
+    badge: 'Setor Subsolo',
+    src: '/referencias/inspiracao/insp_bunker_subterraneo_vegetacao.jpg',
+    tags: ['bunker', 'grades', 'raízes', 'neon', 'subterrâneo'],
+  },
+  {
+    id: 'insp_tv_boletim',
+    name: 'TV CRT Funcional · Boletins & Telejornal Subterrâneo',
+    subgroup: 'Mecânicas · TV & UI Diegética',
+    badge: 'TV Funcional',
+    src: '/referencias/inspiracao/ref_tv_boletim_noticias.jpg',
+    tags: ['tv funcional', 'boletim', 'âncora', 'crt', 'lore'],
+  },
+  {
+    id: 'insp_ui_jornal_inicio_dia',
+    name: 'UI Diegética · Jornal da Manhã & Xícara ("Start The Day")',
+    subgroup: 'Mecânicas · TV & UI Diegética',
+    badge: 'Jornal / Transição',
+    src: '/referencias/inspiracao/insp_ui_jornal_inicio_dia.jpg',
+    tags: ['jornal', 'ui', 'notícias', 'início de dia', 'pixel art'],
+  },
+  {
+    id: 'insp_ui_celular_retro_inspecao',
+    name: 'UI & Inspeção de Item · Comunicador Retrô (Onkai 3310)',
+    subgroup: 'Mecânicas · TV & UI Diegética',
+    badge: 'Lupa / Item',
+    src: '/referencias/inspiracao/insp_ui_celular_retro_inspecao.jpg',
+    tags: ['celular', 'inspeção', 'retrato crt', 'item', 'ui'],
+  },
+];
+
+export const INSPIRACAO_FACHADAS: GalleryAssetEntry[] = [
+  {
+    id: 'insp_fachada_predio_tijolo_pixel',
+    name: 'Prédio Residencial 3 Andares · Escada Lateral & Janelas Pixel Art',
+    subgroup: 'Fachadas · Residenciais',
+    badge: 'Pixel Art 3 Andares',
+    src: '/referencias/inspiracao/insp_fachada_predio_tijolo_pixel.jpg',
+    tags: ['fachada', 'prédio', 'escada incêndio', 'residencial', 'pixel art'],
+  },
+  {
+    id: 'insp_fachada_livraria_azul',
+    name: 'Livraria Azul & Sobrado · Vitrine + Placa Horizontal + Degraus',
+    subgroup: 'Fachadas · Comércio',
+    badge: 'Comércio + Letreiro',
+    src: '/referencias/inspiracao/insp_fachada_livraria_azul.jpg',
+    tags: ['fachada', 'livraria', 'vitrine', 'letreiro', 'comércio'],
+  },
+  {
+    id: 'insp_fachada_lanchonete_toldo',
+    name: 'Lanchonete & Tijolo Aparente · Toldo, Arcos & Vitrine Iluminada',
+    subgroup: 'Fachadas · Comércio',
+    badge: 'Vitrine + Toldo',
+    src: '/referencias/inspiracao/insp_fachada_lanchonete_toldo.jpg',
+    tags: ['fachada', 'toldo', 'tijolos', 'vitrine', 'comércio'],
+  },
+  {
+    id: 'insp_fachadas_duplas_esquina',
+    name: 'Conjunto Geminado · Cafeteria & Restaurante com Escada de Ferro',
+    subgroup: 'Fachadas · Conjunto Urbano',
+    badge: 'Composição Rua',
+    src: '/referencias/inspiracao/insp_fachadas_duplas_esquina.jpg',
+    tags: ['fachada', 'esquina', 'cafeteria', 'escada ferro', 'urbano'],
+  },
+  {
+    id: 'insp_rua_garagem_pos_colapso',
+    name: 'Oficina & Garagem Dupla · Portões Verdes, Grades & Poças no Piso',
+    subgroup: 'Ruas & Setores · Pós-Colapso',
+    badge: 'Oficina / Garagem',
+    src: '/referencias/inspiracao/insp_rua_garagem_pos_colapso.jpg',
+    tags: ['oficina', 'garagem', 'portões', 'poças', 'rua'],
+  },
+  {
+    id: 'insp_rua_blocos_carros_abandonados',
+    name: 'Avenida de Blocos Habitacionais · Veículos & Vegetação de Rua',
+    subgroup: 'Ruas & Setores · Pós-Colapso',
+    badge: 'Blocos D04 / Parallax',
+    src: '/referencias/inspiracao/insp_rua_blocos_carros_abandonados.jpg',
+    tags: ['rua', 'blocos', 'sucata', 'parallax', 'distrito'],
+  },
+  {
+    id: 'insp_fachada_mercado_univermag_acao',
+    name: 'Supermercado Univermag · Fachada Ancha com Placa Grande & Vitrine Quebrada',
+    subgroup: 'Ruas & Setores · Pós-Colapso',
+    badge: 'Mercado / Ação',
+    src: '/referencias/inspiracao/insp_fachada_mercado_univermag_acao.jpg',
+    tags: ['fachada', 'mercado', 'vitrine', 'letreiro grande', 'rua'],
+  },
+];
+
+export const INSPIRACAO_CENAS_INTERIORES: GalleryAssetEntry[] = [
+  {
+    id: 'insp_topdown_quarto_improvisado',
+    name: 'Quarto Improvisado · Caixotes como Estante & Bloco de Concreto',
+    subgroup: 'Top-Down 3/4 · Moradias & Lojas',
+    badge: 'Mobília Improvisada',
+    src: '/referencias/inspiracao/insp_topdown_quarto_improvisado.jpg',
+    tags: ['top-down 3/4', 'quarto', 'caixotes', 'estante', 'moradia'],
+  },
+  {
+    id: 'insp_topdown_escritorio_terminais',
+    name: 'Escritório & Guichês · Baias Separadas, Terminais & Máquina de Venda',
+    subgroup: 'Top-Down 3/4 · Moradias & Lojas',
+    badge: 'Atendimento / Baias',
+    src: '/referencias/inspiracao/insp_topdown_escritorio_terminais.jpg',
+    tags: ['top-down 3/4', 'escritório', 'baias', 'terminais', 'comércio'],
+  },
+  {
+    id: 'insp_topdown_museu_vitrines',
+    name: 'Salão de Vitrines & Exposições · Salas Laterais + Ilhas Centrais',
+    subgroup: 'Top-Down 3/4 · Moradias & Lojas',
+    badge: 'Vitrines / Relíquias',
+    src: '/referencias/inspiracao/insp_topdown_museu_vitrines.jpg',
+    tags: ['top-down 3/4', 'vitrines', 'museu', 'relíquias', 'salão'],
+  },
+  {
+    id: 'insp_topdown_estande_tiro',
+    name: 'Estande de Tiro Subterrâneo · Cabines, Alvos Móveis & Balcão',
+    subgroup: 'Top-Down 3/4 · Moradias & Lojas',
+    badge: 'Estande / Combate',
+    src: '/referencias/inspiracao/insp_topdown_estande_tiro.jpg',
+    tags: ['top-down 3/4', 'estande', 'tiro', 'alvos', 'arena'],
+  },
+  {
+    id: 'insp_topdown_acougue_animado',
+    name: 'Comércio em 2 Câmaras · Câmara Fria & Balcão de Venda (Animado)',
+    subgroup: 'Top-Down 3/4 · Moradias & Lojas',
+    badge: 'Comércio · GIF',
+    src: '/referencias/inspiracao/insp_topdown_acougue_animado.gif',
+    tags: ['top-down 3/4', 'comércio', 'balcão', 'depósito', 'gif'],
+  },
+  {
+    id: 'insp_sidescroll_apartamento_quente',
+    name: 'Apartamento 3 Cômodos em Corte · Luminárias Pendentes & Luz Quente',
+    subgroup: 'Corte Lateral · Apartamentos & Balcões',
+    badge: 'Corte Lateral 3 Salas',
+    src: '/referencias/inspiracao/insp_sidescroll_apartamento_quente.jpg',
+    tags: ['corte lateral', 'apartamento', 'iluminação', 'estante', 'apto 12'],
+  },
+  {
+    id: 'insp_sidescroll_quarto_pc_animado',
+    name: 'Quarto & Estação de PC · Piso com Tapete, Guitarra & Monitor (Animado)',
+    subgroup: 'Corte Lateral · Apartamentos & Balcões',
+    badge: 'Quarto · GIF',
+    src: '/referencias/inspiracao/insp_sidescroll_quarto_pc_animado.gif',
+    tags: ['corte lateral', 'quarto', 'pc', 'gif', 'apto 12'],
+  },
+  {
+    id: 'insp_cena_mesa_computador_lateral',
+    name: 'Sala de Trabalho & Estante Iluminada · Mesa Frontal de Madeira',
+    subgroup: 'Corte Lateral · Apartamentos & Balcões',
+    badge: 'Mesa / Oficina',
+    src: '/referencias/inspiracao/insp_cena_mesa_computador_lateral.jpg',
+    tags: ['corte lateral', 'mesa', 'estante', 'escritório'],
+  },
+  {
+    id: 'insp_cena_escritorio_atendimento',
+    name: 'Escritório Iluminado · Arquivo Metálico, Quadro de Avisos & Balcão',
+    subgroup: 'Corte Lateral · Apartamentos & Balcões',
+    badge: 'Escritório / D04',
+    src: '/referencias/inspiracao/insp_cena_escritorio_atendimento.jpg',
+    tags: ['escritório', 'arquivo', 'balcão', 'serviço'],
+  },
+  {
+    id: 'insp_cena_fliperama_neon',
+    name: 'Fliperama & Lazer Subterrâneo · Cabines Arcade, Tijolos & Banquetas',
+    subgroup: 'Corte Lateral · Lazer, Cultura & Palcos',
+    badge: 'Arcade / Lazer',
+    src: '/referencias/inspiracao/insp_cena_fliperama_neon.jpg',
+    tags: ['arcade', 'fliperama', 'neon', 'lazer', 'subsolo'],
+  },
+  {
+    id: 'insp_cena_balcao_restaurante_noturno',
+    name: 'Balcão de Restaurante Noturno · Placas Luminosas, Bebidas & Banquinhos',
+    subgroup: 'Corte Lateral · Lazer, Cultura & Palcos',
+    badge: 'Balcão / Bar',
+    src: '/referencias/inspiracao/insp_cena_balcao_restaurante_noturno.jpg',
+    tags: ['balcão', 'bar', 'cardápio', 'noturno', 'pixel art'],
+  },
+  {
+    id: 'insp_cena_teatro_palco_escuro',
+    name: 'Cine-Teatro Subterrâneo · Cortinas Escuras, Tochas & Plateia',
+    subgroup: 'Corte Lateral · Lazer, Cultura & Palcos',
+    badge: 'Teatro / D04',
+    src: '/referencias/inspiracao/insp_cena_teatro_palco_escuro.jpg',
+    tags: ['teatro', 'palco', 'plateia', 'cortinas', 'd04'],
+  },
+  {
+    id: 'insp_cena_orquestra_palco_animado',
+    name: 'Palco Cultural · Orquestra com Cortinas & Holofote Central (Animado)',
+    subgroup: 'Corte Lateral · Lazer, Cultura & Palcos',
+    badge: 'Palco · GIF',
+    src: '/referencias/inspiracao/insp_cena_orquestra_palco_animado.gif',
+    tags: ['palco', 'orquestra', 'evento', 'gif', 'd04'],
+  },
+  {
+    id: 'insp_cena_show_subterraneo_animado',
+    name: 'Casa de Shows Subterrânea · Treliças, Holofotes & Tubulação Sob o Palco (GIF)',
+    subgroup: 'Corte Lateral · Lazer, Cultura & Palcos',
+    badge: 'Show / Tubulação · GIF',
+    src: '/referencias/inspiracao/insp_cena_show_subterraneo_animado.gif',
+    tags: ['show', 'tubulação', 'holofotes', 'público', 'gif'],
+  },
+  {
+    id: 'insp_cena_clube_neon_voodoo_animado',
+    name: 'Beco & Clube Noturno "Voodoo" · Letreiro Neon, Grades & Feixes de Luz (GIF)',
+    subgroup: 'Corte Lateral · Lazer, Cultura & Palcos',
+    badge: 'Clube Neon · GIF',
+    src: '/referencias/inspiracao/insp_cena_clube_neon_voodoo_animado.gif',
+    tags: ['clube', 'neon', 'viela', 'grades', 'gif'],
+  },
+];
+
 export const LIBRARY_PAGE_SECTIONS: LibraryPageSection[] = [
   {
-    groupTitle: 'Elenco & Teste ao Vivo',
+    groupTitle: 'Design System & Código (Codex / GPT)',
     pages: [
+      {
+        id: 'code-design-system',
+        hash: '/codigo/design-system',
+        label: 'Design System & Direção Visual',
+        title: 'Design System em Código · Paleta, Escala 24×44 & Auditoria',
+        description:
+          'Paleta clicável, régua de escala ao vivo, kit base em Canvas 2D HiDPI, Prompt Mestre e rubrica de 10 pontos para auditar código criado por Codex/GPT.',
+        count: 10,
+      },
+      {
+        id: 'code-fachadas',
+        hash: '/codigo/fachadas',
+        label: 'Fachadas em Código (Rua D03/D04)',
+        title: 'Fachadas em Código · 148 Estruturas Modulares (D01–D07 + SUP) & Tira 3px',
+        description:
+          '148 fachadas e estruturas modulares integradas (Superfície V2, Favela, Habitações, Infra, Circulação, Ferrovias, Lotes 1–6, Expansão e Base V2 em 1× → 2×) com portões, elevadores, torres, veículos e Davi (88px) + 6 receitas base 3px.',
+        count: 154,
+      },
+      {
+        id: 'code-interiores',
+        hash: '/codigo/interiores',
+        label: 'Interiores em Código (Camadas)',
+        title: 'Interiores em Código · Corte Lateral & Top-Down 3/4',
+        description:
+          'Box 07, Apto 12, Cabine de Elevador e Base Modular Top-Down 3/4 com toggles de camadas (fundo, móveis, personagem e luzes).',
+        count: 4,
+      },
+      {
+        id: 'code-fundos-cenarios',
+        hash: '/codigo/fundos-cenarios',
+        label: 'Fundos & Cenários Parallax',
+        title: 'Fundos & Cenários Subterrâneos · Parallax L0–L4',
+        description:
+          'Palco interativo em 5 camadas subterrâneas (sem céu aberto) com temas D03, D04 e D06 e câmera ajustável.',
+        count: 5,
+      },
+      {
+        id: 'code-animacoes',
+        hash: '/codigo/animacoes',
+        label: 'Animações & Efeitos (60 FPS)',
+        title: 'Animações, Partículas & Luzes Procedurais em Código',
+        description:
+          'Flicker, cone de luz, vapor 2px, faíscas balísticas, exaustor/giroflex, poeira e ciclos de personagem com pausa e controle de velocidade.',
+        count: 6,
+      },
+      {
+        id: 'code-sprites',
+        hash: '/codigo/sprites',
+        label: 'Sprites & Props em Código',
+        title: 'Praça Interativa · Postes, Árvores UV, Bancos & Bancada',
+        description:
+          '13 decorações urbanas interativas (bancos sentáveis com oclusão, árvores sob luz UV, postes com disjuntor, terminal e placa HiDPI) + bancada 2px + Monumento.',
+        count: 15,
+      },
+      {
+        id: 'code-veiculos-armas',
+        hash: '/codigo/veiculos-armas',
+        label: 'Veículos, Máquinas & Armas',
+        title: 'Veículos, Máquinas Pesadas & Armas com Estande de Combate (36)',
+        description:
+          '12 veículos/máquinas em 4 vistas (motoneta, tuk-tuks, trens, escavadeira, tuneladora) + 24 armas com dano, efeitos em pixels, stun/burn e estande interativo com Davi.',
+        count: 36,
+      },
+      {
+        id: 'code-npcs',
+        hash: '/codigo/npcs',
+        label: 'NPCs em Código (24×44 + Gerador)',
+        title: 'Blueprint Anatômico 24×44, 16 Poses & Gerador de Perfis',
+        description:
+          'Anatomia fixa de unifiedCharacter.ts, matriz viva das 16 poses e gerador interativo de UnifiedCharacterProfile pronto para copiar.',
+        count: 16,
+      },
+    ],
+  },
+  {
+    groupTitle: 'Estúdio · Laboratórios ao Vivo',
+    pages: [
+      {
+        id: 'studio-interior-lab',
+        hash: '/estudio/interior-apto12',
+        label: 'Apto 12 · Top-Down 3/4 + TV + Cover',
+        title: 'Lab de Interiores Top-Down 3/4 · Apto 12, TV Funcional & Combate Cover',
+        description:
+          'Protótipo jogável em Top-Down 3/4 com parallax de teto 2.5D, Y-sorting, TV CRT funcional com boletins de Nova Liberdade e modo combate clássico (mira no mouse, cobertura em móveis, IA de cover e rendição de NPCs com vida baixa).',
+        count: 5,
+      },
+      {
+        id: 'studio-bar-abrigo',
+        hash: '/estudio/bar-abrigo',
+        label: 'Bar Abrigo D04 · Camadas + NPCs',
+        title: 'Bar Abrigo D04 · Comércio em Camadas',
+        description: 'Sala lateral composta por cenário, móveis, luzes e NPCs independentes para teste ao vivo.',
+        count: 7,
+      },
+      {
+        id: 'studio-teatro-baixa',
+        hash: '/estudio/teatro-da-baixa',
+        label: 'Centro Cultural D04 · Pátio + 3 Salas',
+        title: 'Centro Cultural D04 · Pátio Interno, Teatro, Ópera & Cine 16mm',
+        description:
+          'Pátio interno com bilheteria, bombonière e 3 portas com letreiros dinâmicos dando acesso às 3 salas sobre o mesmo auditório base (Teatro, Ópera e Cine 16mm) com plateia e personagem voltados para o palco.',
+        count: 4,
+      },
+      {
+        id: 'studio-multinivel-lab',
+        hash: '/estudio/distritos-multinivel',
+        label: 'Distritos Multi-Nível (Escadas & Ladders)',
+        title: 'Lab Multi-Nível · D05, D06, D07 e D01 (2 a 3 Camadas)',
+        description:
+          'Protótipo jogável em corte transversal com plataformas em 2 a 3 níveis, escadas diagonais, pontes e ladders verticais.',
+        count: 4,
+      },
+      {
+        id: 'studio-scene-builder',
+        hash: '/estudio/montador-de-cenas',
+        label: 'Montador de Cenas (Parallax & Top-Down)',
+        title: 'Montador de Cenas · Camadas, Parallax, Top-Down & Colisões',
+        description:
+          'Importe cenários base e elementos do GPT ou do acervo, organize camadas com parallax/Y-Sort, desenhe linhas onde o personagem anda ou bloqueia e teste ao vivo.',
+        count: 3,
+      },
       {
         id: 'npc-playground',
         hash: '/npcs/simulador',
@@ -822,6 +1372,66 @@ export const LIBRARY_PAGE_SECTIONS: LibraryPageSection[] = [
         title: 'Catálogo 360° & Editor de Elenco',
         description: 'Visualização simultânea de frente, costas, perfis, busto e laboratório de cores/acessórios.',
         count: LIBRARY_CHARACTERS.length,
+      },
+    ],
+  },
+  {
+    groupTitle: 'Direção & Inspiração',
+    pages: [
+      {
+        id: 'cen-salas-modulares',
+        hash: '/interiores/salas-independentes',
+        label: 'Salas Independentes · Base Modular',
+        title: 'Salas Independentes Modulares · Interiores 16-bit',
+        description:
+          'Bases visuais de interiores do UNDERMARKET: Apto 12 e Depósito em Top-Down 3/4; Bar Abrigo em visão lateral com sala e móveis separados para composição no Estúdio.',
+        count: SALAS_INDEPENDENTES.length,
+        items: SALAS_INDEPENDENTES,
+        largePreview: true,
+      },
+      {
+        id: 'cen-distritos-multinivel',
+        hash: '/distritos/conceitos-multinivel',
+        label: 'Distritos Multi-Nível (D01, D05–D07)',
+        title: 'Conceitos Panorâmicos Multi-Nível · Nova Liberdade',
+        description:
+          'Pranchas conceituais dos distritos em corte transversal de 2 a 3 camadas navegáveis (D01 Armazéns, D05 Indústria, D06 Vielas e D07 Usina).',
+        count: DISTRITOS_MULTINIVEL_CONCEITOS.length,
+        items: DISTRITOS_MULTINIVEL_CONCEITOS,
+        largePreview: true,
+      },
+      {
+        id: 'cen-inspiracao',
+        hash: '/inspiracao/angulos-e-referencias',
+        label: 'Inspiração · Câmera, UI & Atmosfera',
+        title: 'Mural de Inspiração · Câmera, Multi-Nível, Stealth & UI',
+        description:
+          'Referências de projeções Top-Down 3/4, side-scroll 2.5D com escadas/holofotes, atmosferas industriais/subterrâneas e telas diegéticas (TV CRT, jornal diário e comunicador).',
+        count: INSPIRACAO_REFERENCIAS.length,
+        items: INSPIRACAO_REFERENCIAS,
+        largePreview: true,
+      },
+      {
+        id: 'cen-inspiracao-fachadas',
+        hash: '/inspiracao/fachadas-e-ruas',
+        label: 'Inspiração · Fachadas & Ruas',
+        title: 'Mural de Inspiração · Fachadas, Lojas & Ruas',
+        description:
+          'Referências selecionadas para fachadas de comércio/prédios, vitrines, placas externas, oficinas, vielas pós-colapso e composição urbana da rua.',
+        count: INSPIRACAO_FACHADAS.length,
+        items: INSPIRACAO_FACHADAS,
+        largePreview: true,
+      },
+      {
+        id: 'cen-inspiracao-interiores',
+        hash: '/inspiracao/cenas-e-interiores',
+        label: 'Inspiração · Cenas & Interiores',
+        title: 'Mural de Inspiração · Interiores, Palcos & GIFs',
+        description:
+          'Referências de interiores Top-Down 3/4 e corte lateral: apartamentos, quartos com PC, escritórios, vitrines, comércios animados, bar noturno, fliperama, teatro e casas de show (com GIFs).',
+        count: INSPIRACAO_CENAS_INTERIORES.length,
+        items: INSPIRACAO_CENAS_INTERIORES,
+        largePreview: true,
       },
     ],
   },

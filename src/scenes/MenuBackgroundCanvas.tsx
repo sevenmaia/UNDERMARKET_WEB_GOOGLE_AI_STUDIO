@@ -37,7 +37,7 @@ export function MenuBackgroundCanvas({ shopName }: MenuBackgroundCanvasProps) {
         width: '100%',
         height: '100%',
         display: 'block',
-        imageRendering: 'pixelated',
+        imageRendering: 'auto',
         pointerEvents: 'none',
         zIndex: 0,
       }}

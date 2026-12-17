@@ -33,6 +33,8 @@ cmd /c "npm run dev"        # Servidor local em http://localhost:3000/
 
 ## 3. Regras Invioláveis
 
+**Direção artística oficial:** antes de qualquer mudança visual em imagens, sprites ou código, ler [`docs/AGENT_GUIDE/DIRECAO_ARTISTICA_UNIFICADA.md`](./docs/AGENT_GUIDE/DIRECAO_ARTISTICA_UNIFICADA.md). Conteúdo novo é permitido; a identidade visual aprovada não pode ser reinventada.
+
 1. **Cenário 100% subterrâneo:** Nunca desenhar céu aberto, sol ou horizonte externo.
 2. **Proporções & Escala de Sprites:** Ao desenhar imagens no Canvas (`drawImage`), calcular sempre `drawW = Math.round(targetH * (img.naturalWidth / img.naturalHeight))` — nunca esticar imagens.
 3. **Fachadas com Placa Vazia:** Não gerar texto dentro de imagens de fachadas/objetos; renderizar nomes dinamicamente em código para suportar nome customizado da loja e 5 idiomas.

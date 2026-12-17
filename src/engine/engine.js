@@ -359,18 +359,20 @@ export function createDistrictEngine(canvas, callbacks) {
 
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = Math.max(320, Math.floor(rect.width));
-    const h = Math.max(200, Math.floor(rect.height));
-    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const w = Math.max(320, Math.round(rect.width));
+    const h = Math.max(200, Math.round(rect.height));
+    const targetW = Math.max(1, Math.round(w * dpr));
+    const targetH = Math.max(1, Math.round(h * dpr));
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
     }
     // Uniform 1:1 scale locked to canonical virtual scene height (prevents vertical/horizontal stretching on any monitor)
     const zoom = Math.max(h / VIRTUAL_H, w / WORLD_WIDTH);
     const vw = w / zoom;
     const vh = h / zoom;
-    ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
+    ctx.setTransform(targetW / vw, 0, 0, targetH / vh, 0, 0);
     ctx.imageSmoothingEnabled = false;
     return { w: vw, h: vh };
   }
@@ -678,8 +680,8 @@ export function createDistrictEngine(canvas, callbacks) {
 
     ctx.save();
     ctx.globalAlpha = blink;
-    const fontSize = text.length <= 16 ? 12 : text.length <= 20 ? 11 : text.length <= 24 ? 10 : 9;
-    ctx.font = `bold ${fontSize}px "Pixelify Sans", monospace`;
+    const fontSize = text.length <= 16 ? 12 : text.length <= 20 ? 11 : 10;
+    ctx.font = `bold ${fontSize}px "JetBrains Mono", monospace`;
     ctx.textAlign = 'center';
     const lx = Math.round(sx + sw / 2);
     const ly = tag ? Math.round(sy + sh - 9) : Math.round(sy + sh - 7);
@@ -690,7 +692,7 @@ export function createDistrictEngine(canvas, callbacks) {
 
     // Optional riveted metal tag plate along bottom edge of sign
     if (tag) {
-      ctx.font = 'bold 9px "Pixelify Sans", monospace';
+      ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
       const measuredW = Math.ceil(ctx.measureText(tag).width);
       const tagW = snap(Math.min(sw - 24, Math.max(54, measuredW + 14)), 3);
       const tagX = snap(sx + Math.floor((sw - tagW) / 2), 3);
@@ -1818,7 +1820,7 @@ export function createDistrictEngine(canvas, callbacks) {
       pRect(badgeX, badgeY, badgeW, 21, '#1b1822');
       pRect(badgeX, badgeY, badgeW, 3, badgeColor);
       ctx.fillStyle = '#E8D7B6';
-      ctx.font = 'bold 11px "Pixelify Sans", monospace';
+      ctx.font = 'bold 11px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
       ctx.fillText(`[E] ${npc.name}${roleTag}`, Math.round(cx), Math.round(badgeY + 15), badgeW - 6);
     }
@@ -2385,13 +2387,13 @@ export function createDistrictEngine(canvas, callbacks) {
         pRect(plaqueX + 3, py + 3, 156, 60, '#2a2833');
         pRect(plaqueX + 9, py + 9, 144, 30, '#1b1a22');
         ctx.fillStyle = '#ede6da';
-        ctx.font = 'bold 16px "Pixelify Sans", monospace';
+        ctx.font = 'bold 15px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.fillText('DISTRITO 3', Math.round(plaqueX + 81), Math.round(py + 29));
         pRect(plaqueX + 18, py + 42, 126, 18, '#d97a1e');
         ctx.fillStyle = '#141013';
-        ctx.font = 'bold 11px "Pixelify Sans", monospace';
-        ctx.fillText('GALERIA COMERCIAL', Math.round(plaqueX + 81), Math.round(py + 55));
+        ctx.font = 'bold 10.5px "JetBrains Mono", monospace';
+        ctx.fillText('GALERIA COMERCIAL', Math.round(plaqueX + 81), Math.round(py + 55), 118);
       }
     }
 
@@ -2480,9 +2482,9 @@ export function createDistrictEngine(canvas, callbacks) {
             pRect(badgeX, badgeY, 126, 21, '#1b1822');
             pRect(badgeX, badgeY, 126, 3, loc.color);
             ctx.fillStyle = '#fef3c7';
-            ctx.font = 'bold 13px "Pixelify Sans", monospace';
+            ctx.font = 'bold 12px "JetBrains Mono", monospace';
             ctx.textAlign = 'center';
-            ctx.fillText('[E] INSPECIONAR', Math.round(sx + loc.width / 2), Math.round(badgeY + 15));
+            ctx.fillText('[E] INSPECIONAR', Math.round(sx + loc.width / 2), Math.round(badgeY + 15), 120);
           }
           continue;
         }
@@ -2536,9 +2538,9 @@ export function createDistrictEngine(canvas, callbacks) {
           pRect(badgeX, badgeY, 126, 21, '#1b1822');
           pRect(badgeX, badgeY, 126, 3, loc.color);
           ctx.fillStyle = '#fef3c7';
-          ctx.font = 'bold 13px "Pixelify Sans", monospace';
+          ctx.font = 'bold 12px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
-          ctx.fillText('[E] INSPECIONAR', Math.round(sx + loc.width / 2), Math.round(badgeY + 15));
+          ctx.fillText('[E] INSPECIONAR', Math.round(sx + loc.width / 2), Math.round(badgeY + 15), 120);
         }
         continue;
       }
@@ -2582,9 +2584,9 @@ export function createDistrictEngine(canvas, callbacks) {
           pRect(badgeX, badgeY, 102, 21, '#1b1822');
           pRect(badgeX, badgeY, 102, 3, loc.color);
           ctx.fillStyle = '#fef3c7';
-          ctx.font = 'bold 13px "Pixelify Sans", monospace';
+          ctx.font = 'bold 12px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
-          ctx.fillText('[E] LER REDE', Math.round(sx + loc.width / 2), Math.round(badgeY + 15));
+          ctx.fillText('[E] LER REDE', Math.round(sx + loc.width / 2), Math.round(badgeY + 15), 96);
         }
         continue;
       }
@@ -3248,7 +3250,7 @@ export function createDistrictEngine(canvas, callbacks) {
         pRect(badgeX, badgeY, badgeW, 21, '#1b1822');
         pRect(badgeX, badgeY, badgeW, 3, loc.color);
         ctx.fillStyle = '#fef3c7';
-        ctx.font = 'bold 13px "Pixelify Sans", monospace';
+        ctx.font = 'bold 12px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         const promptLabel = loc.isTrain
           ? '[E] EMBARCAR NO TREM'
@@ -3257,7 +3259,7 @@ export function createDistrictEngine(canvas, callbacks) {
             : loc.isElevator
               ? '[E] ELEVADOR'
               : '[E] ENTRAR';
-        ctx.fillText(promptLabel, Math.round(sx + loc.width / 2), Math.round(badgeY + 15));
+        ctx.fillText(promptLabel, Math.round(sx + loc.width / 2), Math.round(badgeY + 15), badgeW - 8);
       }
     }
 
